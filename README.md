@@ -1,0 +1,47 @@
+# BidForge AI ⚡
+### Upwork Job Intelligence & Proposal Engineering Suite for High-Ticket Freelancers
+
+BidForge AI is a specialized SaaS tool built for technical freelancers and boutique agencies bidding on $2,000 to $25,000+ Upwork projects.
+
+Instead of outputting generic ChatGPT fluff that gets instantly discarded by clients, BidForge:
+1. **Scrapes & Syncs Your Real Portfolio:** Pulls your actual tech stack, case studies, and production metrics from your website, GitHub, or portfolio link.
+2. **Deconstructs Complex Jobs & Finds Hidden Traps:** Spots client litmus tests (e.g., anti-no-code warnings, legal compliance, and the fatal "LLM date calculation" malpractice trap).
+3. **Isolates Screening Questions:** Generates question-by-question answers with verifiable proof points from your real portfolio.
+4. **Separated 1-Click Copy UI:** Separate copy buttons for Upwork's Cover Letter and individual Question 1, 2, 3, and 4 fields.
+
+---
+
+## 🚀 Quick Start
+
+### 1. Start the App (Backend + Frontend together)
+```bash
+cd bidforge-ai
+npm run dev
+```
+
+* **Frontend:** `http://localhost:5173`
+* **Backend API:** `http://localhost:5000`
+
+---
+
+## 🛠️ Key Capabilities
+
+* **Portfolio Proof Vault:**
+  * Enter any portfolio link (e.g. `https://yourdomain.com` or GitHub profile) to auto-extract your tech stack, bio, and case studies.
+  * Enter a **Production Incident / Failure Story** to ace tricky questions like: *"What broke and how did you find out?"*
+
+* **Job Deconstructor Studio:**
+  * Paste any Upwork job post (includes pre-loaded 1-click test data for the **California Law Firm $25k** posting and a **Health CRM $15k** posting).
+  * Automatically highlights **Critical Disqualification Traps** (e.g., why you must pitch a deterministic court date library instead of LLM arithmetic).
+  * Outlines the **Executive Deliverable Scope** and **Engineered Architecture Blueprint**.
+
+* **Proposal & Screening Q&A Studio:**
+  * Grounded cover letter that addresses risks and recommended stack upfront.
+  * Dedicated, separate copy buttons for each Upwork screening question box.
+  * Character and word counters with real-time editing.
+  * Pricing recommendations and monthly upkeep retainer upsell ideas.
+
+* **Configurable AI Engine:**
+  * Works out of the box with the **Built-in Intelligent Engine** (no API key required).
+  * Optional support for **Google Gemini API**, **Anthropic Claude 3.5 Sonnet**, or **OpenAI GPT-4o**.
+
