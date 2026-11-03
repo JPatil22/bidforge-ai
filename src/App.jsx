@@ -7,7 +7,7 @@ import ProposalStudio from './components/ProposalStudio';
 import SettingsModal from './components/SettingsModal';
 import Toast from './components/Toast';
 import { DEFAULT_PORTFOLIO, SAMPLE_JOBS } from './services/mockData';
-import { analyzeJob, generateFullProposal } from './services/api';
+import { analyzeJob, generateFullProposal, getConfiguredProviders } from './services/api';
 
 export default function App() {
   // Current High-Level View: 'landing' or 'app'
@@ -46,6 +46,16 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
+  // First visit: use an AI provider the server already has a key for, instead of the demo engine
+  useEffect(() => {
+    if (localStorage.getItem('bidforge_settings')) return;
+    getConfiguredProviders().then(configured => {
+      if (configured.length > 0) {
+        setSettings(s => (s.provider === 'builtin' ? { ...s, provider: configured[0] } : s));
+      }
+    });
+  }, []);
+
   // Save portfolio changes
   useEffect(() => {
     localStorage.setItem('bidforge_portfolio', JSON.stringify(portfolio));
@@ -60,7 +70,7 @@ export default function App() {
       setAnalysis(data);
       triggerToast(`Deconstructed job: ${data.traps?.length || 0} critical traps identified`, 'info');
     } catch (err) {
-      triggerToast('Job analysis failed', 'error');
+      triggerToast(err.message || 'Job analysis failed', 'error');
     } finally {
       setIsAnalyzing(false);
     }
@@ -80,7 +90,7 @@ export default function App() {
       setActiveTab('proposal');
       triggerToast('Proposal and question answers generated!', 'success');
     } catch (err) {
-      triggerToast('Proposal generation failed', 'error');
+      triggerToast(err.message || 'Proposal generation failed', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -128,6 +138,21 @@ export default function App() {
           />
         ) : (
           <>
+            {settings.provider === 'builtin' && (
+              <div className="max-w-4xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span>
+                  <span className="font-semibold text-apple-amber">Demo mode.</span>{' '}
+                  Results are canned and written for the sample law-firm job, whatever you paste. Pick an AI provider to analyze real jobs.
+                </span>
+                <button
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="shrink-0 px-3 py-1 rounded-full bg-white text-black font-semibold hover:bg-[#e5e5e7] transition-all"
+                >
+                  Choose AI provider
+                </button>
+              </div>
+            )}
+
             {activeTab === 'job' && (
               <JobAnalyzer
                 jobText={jobText}
@@ -154,6 +179,7 @@ export default function App() {
               <PortfolioVault
                 portfolio={portfolio}
                 setPortfolio={setPortfolio}
+                settings={settings}
                 onTriggerToast={triggerToast}
               />
             )}

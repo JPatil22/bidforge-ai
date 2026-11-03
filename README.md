@@ -42,6 +42,7 @@ npm run dev
   * Pricing recommendations and monthly upkeep retainer upsell ideas.
 
 * **Configurable AI Engine:**
-  * Works out of the box with the **Built-in Intelligent Engine** (no API key required).
-  * Optional support for **Google Gemini API**, **Anthropic Claude 3.5 Sonnet**, or **OpenAI GPT-4o**.
+  * Pick **Anthropic Claude Opus 5.5** (recommended), **OpenAI GPT-5** or **Google Gemini 3.6 Flash (works on the free tier)** in Settings to analyze any job post and write a proposal grounded in your portfolio.
+  * Paste your API key in Settings, or leave it blank and set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in `.env` (see `.env.example`). Models can be overridden with `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `GEMINI_MODEL`.
+  * The **Demo Engine** works with no key but returns canned output written for the sample law-firm job.
 

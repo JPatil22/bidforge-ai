@@ -10,6 +10,13 @@ import {
   Home
 } from 'lucide-react';
 
+const PROVIDER_LABELS = {
+  builtin: 'Demo mode',
+  anthropic: 'Claude',
+  openai: 'OpenAI',
+  gemini: 'Gemini'
+};
+
 export default function Navbar({ 
   currentView, 
   setCurrentView, 
@@ -132,8 +139,8 @@ export default function Navbar({
               </button>
 
               <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-[11px] text-[#86868b]">
-                <span className="w-1.5 h-1.5 rounded-full bg-apple-emerald animate-pulse" />
-                <span className="capitalize">{provider || 'Local Engine'}</span>
+                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${!provider || provider === 'builtin' ? 'bg-apple-amber' : 'bg-apple-emerald'}`} />
+                <span>{PROVIDER_LABELS[provider] || PROVIDER_LABELS.builtin}</span>
               </div>
 
               <button

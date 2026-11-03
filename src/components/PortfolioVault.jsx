@@ -16,7 +16,14 @@ import {
 import { scrapePortfolioUrl } from '../services/api';
 import { DEFAULT_PORTFOLIO } from '../services/mockData';
 
-export default function PortfolioVault({ portfolio, setPortfolio, onTriggerToast }) {
+// The untouched sample profile shouldn't be mixed with real data
+const isSamplePortfolio = (p) =>
+  p.name === DEFAULT_PORTFOLIO.name &&
+  JSON.stringify(p.projects) === JSON.stringify(DEFAULT_PORTFOLIO.projects);
+
+const EMPTY_PORTFOLIO = { name: '', title: '', portfolioUrl: '', bio: '', techStack: [], projects: [], failureStory: '' };
+
+export default function PortfolioVault({ portfolio, setPortfolio, settings = {}, onTriggerToast }) {
   const [urlInput, setUrlInput] = useState(portfolio.portfolioUrl || '');
   const [isScraping, setIsScraping] = useState(false);
   const [newTag, setNewTag] = useState('');
@@ -25,20 +32,34 @@ export default function PortfolioVault({ portfolio, setPortfolio, onTriggerToast
     if (!urlInput.trim()) return;
     setIsScraping(true);
     try {
-      const data = await scrapePortfolioUrl(urlInput.trim());
-      if (data.success) {
-        setPortfolio(prev => ({
-          ...prev,
-          portfolioUrl: data.url,
-          bio: prev.bio || data.description || data.extractedSummary?.slice(0, 300),
-          techStack: Array.from(new Set([...prev.techStack, ...(data.detectedTech || [])])),
-        }));
-        onTriggerToast(`Extracted ${data.detectedTech?.length || 0} skills & bio from ${data.title || data.url}`, 'success');
+      const data = await scrapePortfolioUrl(urlInput.trim(), settings);
+      const profile = data.profile;
+      const replacedSample = isSamplePortfolio(portfolio);
+      const base = replacedSample ? EMPTY_PORTFOLIO : portfolio;
+      const knownTitles = new Set(base.projects.map(p => p.title.toLowerCase()));
+      const newProjects = (profile?.projects || []).filter(p => p.title && !knownTitles.has(p.title.toLowerCase()));
+      const newTech = profile ? profile.techStack : (data.detectedTech || []);
+
+      setPortfolio({
+        ...base,
+        portfolioUrl: data.url,
+        name: base.name || profile?.name || '',
+        title: base.title || profile?.title || '',
+        bio: base.bio || profile?.bio || data.description || '',
+        techStack: Array.from(new Set([...base.techStack, ...newTech])),
+        projects: [...base.projects, ...newProjects]
+      });
+
+      const summary = `Imported ${newProjects.length} case ${newProjects.length === 1 ? 'study' : 'studies'} and ${newTech.length} skills from ${data.title || data.url}`;
+      if (data.extractionError) {
+        onTriggerToast(`${summary}. ${data.extractionError}`, 'error');
+      } else if (!profile) {
+        onTriggerToast(`${summary}. Choose an AI provider in Settings to also import case studies.`, 'info');
       } else {
-        onTriggerToast(data.error || 'Failed to extract portfolio details.', 'error');
+        onTriggerToast(replacedSample ? `${summary} (replaced the sample profile)` : summary, 'success');
       }
     } catch (err) {
-      onTriggerToast('Error connecting to portfolio website.', 'error');
+      onTriggerToast(err.message || 'Could not read that portfolio page.', 'error');
     } finally {
       setIsScraping(false);
     }

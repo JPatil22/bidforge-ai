@@ -2,23 +2,39 @@ import axios from 'axios';
 
 const API_BASE = '/api';
 
-export async function scrapePortfolioUrl(url) {
+// LLM calls can take a few minutes; the built-in engine answers instantly
+const usesLLM = (settings) => settings.provider && settings.provider !== 'builtin';
+const timeoutFor = (settings, builtinMs) => (usesLLM(settings) ? 300000 : builtinMs);
+
+// With a real LLM selected, surface the error instead of silently showing canned output
+function toLLMError(err) {
+  const message = err.response?.data?.error
+    || (err.code === 'ECONNABORTED' ? 'The AI provider took too long to respond. Try again.' : null)
+    || (!err.response ? 'Cannot reach the BidForge backend. Is the server running?' : err.message);
+  return new Error(message);
+}
+
+// Never invent portfolio data on failure: whatever lands in the portfolio is treated as true by the AI
+export async function scrapePortfolioUrl(url, settings = {}) {
   try {
-    const res = await axios.post(`${API_BASE}/scrape-portfolio`, { url }, { timeout: 15000 });
+    const res = await axios.post(`${API_BASE}/scrape-portfolio`, {
+      url,
+      provider: settings.provider,
+      apiKey: settings.apiKey
+    }, { timeout: timeoutFor(settings, 15000) });
     return res.data;
   } catch (err) {
-    console.warn('Backend scrape endpoint unavailable or failed, generating mock scrape data:', err.message);
-    // Graceful fallback for offline / mock testing
-    const domain = url.replace(/(^\w+:|^)\/\//, '').split('/')[0];
-    return {
-      success: true,
-      url,
-      title: `${domain} - Portfolio & Case Studies`,
-      description: `Senior Engineering Portfolio specializing in AI Systems, Backend Architecture, and Workflow Automation.`,
-      headings: ['Selected Case Studies', 'Core Tech Stack', 'Production Metrics', 'Client Testimonials'],
-      detectedTech: ['React', 'Python', 'Node.js', 'Supabase', 'PostgreSQL', 'Claude', 'OpenAI', 'Docker'],
-      extractedSummary: `Portfolio extracted from ${url}:\n• 5+ years building full-stack and AI-driven applications.\n• Proven track record delivering reliable Human-in-the-Loop workflows for regulated industries.\n• High emphasis on deterministic business logic, data confidentiality, and automated tests.`
-    };
+    throw toLLMError(err);
+  }
+}
+
+// Returns the providers with a key on the server, or [] if the backend is unreachable
+export async function getConfiguredProviders() {
+  try {
+    const res = await axios.get(`${API_BASE}/providers`, { timeout: 5000 });
+    return res.data.configured || [];
+  } catch {
+    return [];
   }
 }
 
@@ -29,9 +45,10 @@ export async function analyzeJob(jobText, portfolio, settings = {}) {
       portfolio,
       apiKey: settings.apiKey,
       provider: settings.provider
-    }, { timeout: 20000 });
+    }, { timeout: timeoutFor(settings, 20000) });
     return res.data.data;
   } catch (err) {
+    if (usesLLM(settings)) throw toLLMError(err);
     console.warn('Backend analyze-job unavailable, using built-in engine:', err.message);
     // Built-in intelligent client-side parser
     return fallbackAnalyzeJob(jobText);
@@ -45,10 +62,12 @@ export async function generateFullProposal(jobText, portfolio, analysis, setting
       portfolio,
       analysis,
       apiKey: settings.apiKey,
-      provider: settings.provider
-    }, { timeout: 25000 });
+      provider: settings.provider,
+      tone: settings.tone
+    }, { timeout: timeoutFor(settings, 25000) });
     return res.data.proposal;
   } catch (err) {
+    if (usesLLM(settings)) throw toLLMError(err);
     console.warn('Backend generate-proposal unavailable, using built-in generator:', err.message);
     return fallbackGenerateProposal(jobText, portfolio, analysis);
   }

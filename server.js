@@ -3,8 +3,25 @@ import cors from 'cors';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 import dotenv from 'dotenv';
+import {
+  analyzeJobWithLLM,
+  generateProposalWithLLM,
+  extractPortfolioWithLLM,
+  configuredProviders,
+  SUPPORTED_PROVIDERS,
+  LLMError
+} from './llm.js';
 
 dotenv.config();
+
+const usesLLM = (provider) => SUPPORTED_PROVIDERS.includes(provider);
+
+function sendLLMError(res, error, fallbackMessage) {
+  if (error instanceof LLMError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  return res.status(500).json({ error: fallbackMessage });
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -12,9 +29,14 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+// Which AI providers have a key on the server, so the UI can pick a sensible default
+app.get('/api/providers', (req, res) => {
+  res.json({ configured: configuredProviders() });
+});
+
 // Helper to scrape any public portfolio, github, or personal website
 app.post('/api/scrape-portfolio', async (req, res) => {
-  const { url } = req.body;
+  const { url, provider, apiKey } = req.body;
   if (!url) {
     return res.status(400).json({ error: 'URL is required' });
   }
@@ -59,8 +81,9 @@ app.post('/api/scrape-portfolio', async (req, res) => {
       }
     });
 
-    // Clean text sample (first ~3000 chars)
-    const combinedContent = textChunks.slice(0, 30).join('\n');
+    // Visible text for AI extraction, deduplicated (nested elements repeat their children's text)
+    const pageText = [...new Set(textChunks)].join('\n').slice(0, 15000);
+    const visibleText = $('body').text().replace(/\s+/g, ' ');
 
     // Extract potential technologies mentioned
     const commonTechs = [
@@ -70,9 +93,29 @@ app.post('/api/scrape-portfolio', async (req, res) => {
       'Make.com', 'Airtable', 'Flask', 'Kubernetes', 'GCP', 'Azure'
     ];
 
-    const detectedTech = commonTechs.filter(tech => 
-      new RegExp(`\\b${tech}\\b`, 'i').test(response.data)
+    // Match against visible text only, so a site built with React doesn't automatically "use React"
+    const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const detectedTech = commonTechs.filter(tech =>
+      new RegExp(`(^|[^\\w.])${escapeRegex(tech)}(?![\\w])`, 'i').test(visibleText)
     );
+
+    // With an AI provider selected, also pull out bio and case studies
+    let profile = null;
+    let extractionError = null;
+    if (usesLLM(provider)) {
+      if (pageText.length < 200) {
+        extractionError = 'This page has very little readable text (it may be built with JavaScript), so no case studies could be extracted.';
+      } else {
+        try {
+          profile = await extractPortfolioWithLLM({
+            provider, apiKey, url: cleanUrl, pageTitle: title, description, headings: headings.slice(0, 20), pageText
+          });
+        } catch (error) {
+          console.error('Error extracting portfolio:', error.message);
+          extractionError = error instanceof LLMError ? error.message : 'AI extraction failed.';
+        }
+      }
+    }
 
     return res.json({
       success: true,
@@ -81,6 +124,8 @@ app.post('/api/scrape-portfolio', async (req, res) => {
       description,
       headings: headings.slice(0, 10),
       detectedTech,
+      profile,
+      extractionError,
       extractedSummary: `${title ? title + ' - ' : ''}${description}\n\nKey Highlights:\n` + textChunks.slice(0, 6).join('\n')
     });
   } catch (error) {
@@ -186,19 +231,28 @@ app.post('/api/analyze-job', async (req, res) => {
       return res.status(400).json({ error: 'Job description is required' });
     }
 
-    // Run deep analysis
-    const analysis = runLocalAnalysis(jobText, portfolio);
+    const analysis = usesLLM(provider)
+      ? await analyzeJobWithLLM({ provider, apiKey, jobText })
+      : runLocalAnalysis(jobText, portfolio);
     return res.json({ success: true, data: analysis });
   } catch (error) {
     console.error('Error analyzing job:', error);
-    return res.status(500).json({ error: 'Failed to analyze job post' });
+    return sendLLMError(res, error, 'Failed to analyze job post');
   }
 });
 
 // Endpoint to generate full proposal and question answers
 app.post('/api/generate-proposal', async (req, res) => {
   try {
-    const { jobText, portfolio, analysis, apiKey, provider } = req.body;
+    const { jobText, portfolio, analysis, apiKey, provider, tone } = req.body;
+
+    if (usesLLM(provider)) {
+      if (!jobText) {
+        return res.status(400).json({ error: 'Job description is required' });
+      }
+      const proposal = await generateProposalWithLLM({ provider, apiKey, tone, jobText, portfolio, analysis });
+      return res.json({ success: true, proposal });
+    }
 
     const portfolioProjects = portfolio?.projects || [];
     const techStack = portfolio?.techStack || ['Python', 'TypeScript', 'Supabase', 'Node.js', 'Claude API'];
@@ -297,7 +351,7 @@ Detailed answers to your four screening questions are provided below.`;
     });
   } catch (error) {
     console.error('Error generating proposal:', error);
-    return res.status(500).json({ error: 'Failed to generate proposal' });
+    return sendLLMError(res, error, 'Failed to generate proposal');
   }
 });
 

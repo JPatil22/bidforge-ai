@@ -195,7 +195,7 @@ export default function JobAnalyzer({
                   <span className="font-medium text-[#f5f5f7]">{analysis.recommendedStack?.database}</span>
                 </div>
                 <div className="p-2.5 bg-black/40 border border-white/[0.06] rounded-xl flex items-center justify-between">
-                  <span className="text-[#86868b] text-[11px]">Date Engine:</span>
+                  <span className="text-[#86868b] text-[11px]">Critical Logic:</span>
                   <span className="font-medium text-apple-emerald">{analysis.recommendedStack?.dateEngine}</span>
                 </div>
                 <div className="p-2.5 bg-black/40 border border-white/[0.06] rounded-xl flex items-center justify-between">

@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Key, Cpu, Sparkles, Check, Shield } from 'lucide-react';
 
 export default function SettingsModal({ isOpen, onClose, settings, setSettings, onTriggerToast }) {
   const [localSettings, setLocalSettings] = useState(settings);
+
+  // Discard unsaved edits from a previous open
+  useEffect(() => {
+    if (isOpen) setLocalSettings(settings);
+  }, [isOpen, settings]);
 
   if (!isOpen) return null;
 
@@ -46,10 +51,10 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
               onChange={(e) => setLocalSettings(s => ({ ...s, provider: e.target.value }))}
               className="w-full bg-black/50 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
             >
-              <option value="builtin">BidForge Intelligent Local Engine (Free, Offline)</option>
-              <option value="gemini">Google Gemini 2.0 / 1.5 Pro</option>
-              <option value="openai">OpenAI GPT-4o / GPT-4o-mini</option>
-              <option value="anthropic">Anthropic Claude 3.5 Sonnet</option>
+              <option value="builtin">BidForge Demo Engine (Free, Offline, canned output)</option>
+              <option value="anthropic">Anthropic Claude Opus 5.5 (Recommended)</option>
+              <option value="openai">OpenAI GPT-5</option>
+              <option value="gemini">Google Gemini 3.6 Flash (free tier)</option>
             </select>
           </div>
 
@@ -92,7 +97,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
           <div className="p-3 rounded-xl bg-black/40 border border-white/[0.06] text-[11px] text-[#86868b] flex items-start space-x-2">
             <Shield className="w-3.5 h-3.5 text-apple-emerald shrink-0 mt-0.5" />
             <span className="leading-relaxed">
-              Your API keys and portfolio data never leave your browser session. Zero external tracking.
+              Your API key is stored in this browser. When you analyze or generate, the key, job post and portfolio are sent to your BidForge backend, which forwards them to the provider you picked. Leave the key blank to use the server's own key from .env.
             </span>
           </div>
         </div>
