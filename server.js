@@ -355,7 +355,12 @@ Detailed answers to your four screening questions are provided below.`;
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`BidForge AI backend server running on port ${PORT}`);
-});
+// On Vercel the app runs as a serverless function (api/index.js), so only listen locally
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`BidForge AI backend server running on port ${PORT}`);
+  });
+}
+
+export default app;
 
