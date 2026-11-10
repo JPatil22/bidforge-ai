@@ -78,6 +78,28 @@ export default function ProposalStudio({
     setAnswers(updated);
   };
 
+  if (!proposal && isGenerating) {
+    return (
+      <div className="max-w-2xl mx-auto py-24 text-center space-y-5 animate-fade-in">
+        <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/[0.08] text-white flex items-center justify-center mx-auto shadow-inner">
+          <div className="w-7 h-7 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-semibold tracking-tight text-[#f5f5f7]">
+            Synthesizing Grounded Proposal & Answers...
+          </h2>
+          <p className="text-xs text-[#86868b] max-w-md mx-auto leading-relaxed">
+            Extracting client pitfalls, grounding claims in your verified portfolio proof, and generating high-conversion answers.
+          </p>
+        </div>
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] text-[#a1a1a6]">
+          <Sparkles className="w-3.5 h-3.5 text-apple-emerald animate-pulse" />
+          <span>AI model reasoning in progress (takes ~10–15s)</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!proposal && !isGenerating) {
     return (
       <div className="max-w-2xl mx-auto py-24 text-center space-y-4 animate-fade-in">

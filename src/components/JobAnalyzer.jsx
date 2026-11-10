@@ -20,6 +20,7 @@ export default function JobAnalyzer({
   setJobText, 
   analysis, 
   isAnalyzing, 
+  isGenerating,
   onAnalyze, 
   onProceedToProposal,
   onTriggerToast 
@@ -239,13 +240,28 @@ export default function JobAnalyzer({
             </div>
 
             {/* Bottom Proceed Action */}
-            <div className="pt-4 flex justify-end">
+            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/[0.06]">
+              <span className="text-xs text-[#86868b]">
+                {isGenerating 
+                  ? 'Synthesizing with AI (grounding in portfolio proof & traps)...' 
+                  : 'Ready to build your complete, winning Upwork deal package.'}
+              </span>
               <button
                 onClick={onProceedToProposal}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-[#e5e5e7] text-black text-xs font-semibold tracking-tight shadow-[0_2px_15px_rgba(255,255,255,0.2)] flex items-center justify-center space-x-2 transition-all active:scale-[0.98]"
+                disabled={isGenerating || isAnalyzing}
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-[#e5e5e7] disabled:opacity-50 disabled:cursor-not-allowed text-black text-xs font-semibold tracking-tight shadow-[0_2px_15px_rgba(255,255,255,0.2)] flex items-center justify-center space-x-2 transition-all active:scale-[0.98] shrink-0"
               >
-                <span>Generate Grounded Proposal & Answers</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {isGenerating ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+                    <span>Synthesizing Proposal & Answers...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Generate Grounded Proposal & Answers</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                )}
               </button>
             </div>
           </div>

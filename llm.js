@@ -57,20 +57,50 @@ export const AnalysisSchema = z.object({
 
 export const ProposalSchema = z.object({
   coverLetter: z.string(),
-  questionAnswers: z.array(z.object({
+  questionAnswers: z.preprocess((val) => val == null ? [] : val, z.array(z.preprocess((val) => {
+    if (val && typeof val === 'object') {
+      return {
+        question: val.question || val.q || '',
+        answer: val.answer || val.a || ''
+      };
+    }
+    return val;
+  }, z.object({
     question: z.string(),
     answer: z.string()
-  })),
+  })))).default([]),
   laymanSummary: z.object({
-    pitchInOneSentence: z.string(),
-    keyPillars: z.array(z.object({ title: z.string(), desc: z.string() })),
-    whyThisWins: z.string(),
-    interviewCheatSheet: z.array(z.object({ q: z.string(), a: z.string() }))
+    pitchInOneSentence: z.string().default('High-reliability AI automation tailored to client workflows with human approval gates.'),
+    keyPillars: z.array(z.preprocess((val) => {
+      if (val && typeof val === 'object') {
+        return {
+          title: val.title || val.name || '',
+          desc: val.desc || val.description || val.detail || ''
+        };
+      }
+      return val;
+    }, z.object({ title: z.string(), desc: z.string() }))).default([]),
+    whyThisWins: z.string().default('Addresses disqualification traps and technical risks upfront.'),
+    interviewCheatSheet: z.array(z.preprocess((val) => {
+      if (val && typeof val === 'object') {
+        return {
+          q: val.q || val.question || '',
+          a: val.a || val.answer || ''
+        };
+      }
+      return val;
+    }, z.object({ q: z.string(), a: z.string() }))).default([])
   }),
-  pricingRecommendation: z.object({
+  pricingRecommendation: z.preprocess((val) => {
+    if (!val || typeof val !== 'object') return {};
+    return {
+      model: val.model || 'Milestone-based or Weekly Retainer',
+      ongoingMaintenance: val.ongoingMaintenance || 'Optional monthly upkeep'
+    };
+  }, z.object({
     model: z.string().describe('Recommended pricing structure with numbers, e.g. fixed milestones or weekly retainer'),
     ongoingMaintenance: z.string().describe('Suggested ongoing upkeep arrangement and price')
-  })
+  }))
 });
 
 // ---------- Prompts ----------

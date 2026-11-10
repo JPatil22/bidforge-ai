@@ -88,6 +88,7 @@ export default function App() {
       const propData = await generateFullProposal(jobText, portfolio, currentAnalysis, settings);
       setProposal(propData);
       setActiveTab('proposal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       triggerToast('Proposal and question answers generated!', 'success');
     } catch (err) {
       triggerToast(err.message || 'Proposal generation failed', 'error');
@@ -159,6 +160,7 @@ export default function App() {
                 setJobText={setJobText}
                 analysis={analysis}
                 isAnalyzing={isAnalyzing}
+                isGenerating={isGenerating}
                 onAnalyze={handleAnalyzeJob}
                 onProceedToProposal={handleGenerateProposal}
                 onTriggerToast={triggerToast}

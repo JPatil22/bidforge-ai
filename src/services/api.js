@@ -8,6 +8,12 @@ const timeoutFor = (settings, builtinMs) => (usesLLM(settings) ? 300000 : builti
 
 // With a real LLM selected, surface the error instead of silently showing canned output
 function toLLMError(err) {
+  if (err.response?.status === 504) {
+    return new Error('AI generation timed out on Vercel. Try again or choose a faster model in Settings.');
+  }
+  if (err.response?.status === 404) {
+    return new Error('Backend route not found. Make sure Vercel serverless functions are deployed.');
+  }
   const message = err.response?.data?.error
     || (err.code === 'ECONNABORTED' ? 'The AI provider took too long to respond. Try again.' : null)
     || (!err.response ? 'Cannot reach the BidForge backend. Is the server running?' : err.message);

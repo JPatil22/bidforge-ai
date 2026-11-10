@@ -8,6 +8,9 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 300
+    },
+    "api/*.js": {
+      "maxDuration": 300
     }
   }
 }
