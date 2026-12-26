@@ -1,85 +1,79 @@
 import React, { useState } from 'react';
-import { 
-  Globe, 
-  Sparkles, 
-  Plus, 
-  Trash2, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Briefcase, 
-  Layers, 
+import {
+  Globe,
+  Sparkles,
+  Plus,
+  Trash2,
+  AlertTriangle,
+  Briefcase,
+  Layers,
   RefreshCw,
-  Code2,
-  ArrowRight,
-  ExternalLink
+  FileX
 } from 'lucide-react';
-import { scrapePortfolioUrl } from '../services/api';
+import { importPortfolio } from '../services/api';
 import { DEFAULT_PORTFOLIO } from '../services/mockData';
-
-// The untouched sample profile shouldn't be mixed with real data
-const isSamplePortfolio = (p) =>
-  p.name === DEFAULT_PORTFOLIO.name &&
-  JSON.stringify(p.projects) === JSON.stringify(DEFAULT_PORTFOLIO.projects);
-
-const EMPTY_PORTFOLIO = { name: '', title: '', portfolioUrl: '', bio: '', techStack: [], projects: [], failureStory: '' };
+import { EMPTY_PORTFOLIO, addSkills, hasSampleProof, isSamplePortfolio, mergeImport } from '../services/portfolio';
 
 export default function PortfolioVault({ portfolio, setPortfolio, settings = {}, onTriggerToast }) {
-  const [urlInput, setUrlInput] = useState(portfolio.portfolioUrl || '');
+  // The sample's address is made up, so don't offer it for import
+  const [urlInput, setUrlInput] = useState(
+    portfolio.portfolioUrl === DEFAULT_PORTFOLIO.portfolioUrl ? '' : portfolio.portfolioUrl || ''
+  );
+  const [importMode, setImportMode] = useState('url');
+  const [pastedText, setPastedText] = useState('');
+  const importValue = (importMode === 'url' ? urlInput : pastedText).trim();
   const [isScraping, setIsScraping] = useState(false);
   const [newTag, setNewTag] = useState('');
 
-  const handleScrape = async () => {
-    if (!urlInput.trim()) return;
+  const handleImport = async () => {
+    if (!importValue) return;
     setIsScraping(true);
     try {
-      const data = await scrapePortfolioUrl(urlInput.trim(), settings);
-      const profile = data.profile;
-      const replacedSample = isSamplePortfolio(portfolio);
-      const base = replacedSample ? EMPTY_PORTFOLIO : portfolio;
-      const knownTitles = new Set(base.projects.map(p => p.title.toLowerCase()));
-      const newProjects = (profile?.projects || []).filter(p => p.title && !knownTitles.has(p.title.toLowerCase()));
-      const newTech = profile ? profile.techStack : (data.detectedTech || []);
+      const data = await importPortfolio(importMode === 'url' ? { url: importValue } : { text: importValue }, settings);
+      const result = mergeImport(portfolio, data);
+      // Merge into the latest portfolio, which may have been edited while the import ran
+      setPortfolio(current => mergeImport(current, data).portfolio);
 
-      setPortfolio({
-        ...base,
-        portfolioUrl: data.url,
-        name: base.name || profile?.name || '',
-        title: base.title || profile?.title || '',
-        bio: base.bio || profile?.bio || data.description || '',
-        techStack: Array.from(new Set([...base.techStack, ...newTech])),
-        projects: [...base.projects, ...newProjects]
-      });
-
-      const summary = `Imported ${newProjects.length} case ${newProjects.length === 1 ? 'study' : 'studies'} and ${newTech.length} skills from ${data.title || data.url}`;
+      const { addedProjects, addedSkills } = result;
+      const summary = `Added ${addedProjects} case ${addedProjects === 1 ? 'study' : 'studies'} and ${addedSkills} ${addedSkills === 1 ? 'skill' : 'skills'}`;
       if (data.extractionError) {
         onTriggerToast(`${summary}. ${data.extractionError}`, 'error');
-      } else if (!profile) {
+      } else if (!data.profile) {
         onTriggerToast(`${summary}. Choose an AI provider in Settings to also import case studies.`, 'info');
       } else {
-        onTriggerToast(replacedSample ? `${summary} (replaced the sample profile)` : summary, 'success');
+        onTriggerToast(result.removedSample ? `${summary}, and removed the sample details` : summary, 'success');
+        setPastedText('');
       }
     } catch (err) {
-      onTriggerToast(err.message || 'Could not read that portfolio page.', 'error');
+      onTriggerToast(err.message || 'Could not import that portfolio.', 'error');
     } finally {
       setIsScraping(false);
     }
   };
 
+  const confirmReplace = () => {
+    const hasOwnDetails = !isSamplePortfolio(portfolio) && JSON.stringify(portfolio) !== JSON.stringify(EMPTY_PORTFOLIO);
+    return !hasOwnDetails || window.confirm('This replaces everything in your portfolio. Continue?');
+  };
+
   const handleLoadDemo = () => {
+    if (!confirmReplace()) return;
     setPortfolio(DEFAULT_PORTFOLIO);
-    setUrlInput(DEFAULT_PORTFOLIO.portfolioUrl);
-    onTriggerToast('Loaded Apple-grade AI Engineer profile with production case studies.', 'info');
+    onTriggerToast('Loaded the sample profile. Its projects are made up.', 'info');
+  };
+
+  const handleStartBlank = () => {
+    if (!confirmReplace()) return;
+    setPortfolio(EMPTY_PORTFOLIO);
+    setUrlInput('');
+    onTriggerToast('Started a blank portfolio', 'info');
   };
 
   const handleAddTag = (e) => {
     if (e.key === 'Enter' && newTag.trim()) {
       e.preventDefault();
-      if (!portfolio.techStack.includes(newTag.trim())) {
-        setPortfolio(prev => ({
-          ...prev,
-          techStack: [...prev.techStack, newTag.trim()]
-        }));
-      }
+      // Commas add several at once
+      setPortfolio(prev => ({ ...prev, techStack: addSkills(prev.techStack, newTag.split(',')) }));
       setNewTag('');
     }
   };
@@ -96,15 +90,10 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
       ...prev,
       projects: [
         ...prev.projects,
-        {
-          title: 'Client Workflow & Data Pipeline',
-          client: 'Enterprise Financial Client',
-          description: 'Deployed an automated ingestion and document review engine with strict schema validation.',
-          metrics: 'Processed 50,000+ files with zero schema drop errors.'
-        }
+        // Blank on purpose: the AI treats whatever is here as true
+        { title: '', client: '', description: '', metrics: '' }
       ]
     }));
-    onTriggerToast('Added new production case study', 'info');
   };
 
   const handleUpdateProject = (index, field, value) => {
@@ -135,11 +124,24 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
           Your Portfolio Vault.
         </h1>
         <p className="text-sm text-[#86868b] max-w-xl mx-auto font-normal leading-relaxed">
-          Clients discard generic ChatGPT bids. BidForge anchors every sentence in your 
-          real case studies, verified stack, and production metrics.
+          Clients discard generic ChatGPT bids. BidForge writes from the case studies, skills and
+          results you list here, so keep them true and up to date.
         </p>
 
-        <div className="pt-2">
+        {hasSampleProof(portfolio) && (
+          <p className="text-xs text-apple-amber max-w-xl mx-auto">
+            This still has made-up sample details. Import your own below, or start blank.
+          </p>
+        )}
+
+        <div className="pt-2 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={handleStartBlank}
+            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#f5f5f7] border border-white/[0.1] transition-all"
+          >
+            <FileX className="w-3 h-3 text-apple-blue" />
+            <span>Start Blank</span>
+          </button>
           <button
             onClick={handleLoadDemo}
             className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#f5f5f7] border border-white/[0.1] transition-all"
@@ -156,25 +158,47 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
           <div className="flex items-center space-x-2">
             <Globe className="w-4 h-4 text-apple-blue" />
             <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-              Sync External Portfolio
+              Import Your Portfolio
             </span>
           </div>
-          <span className="text-[11px] text-[#6e6e73]">Website, GitHub, or Resume Link</span>
+          <div className="inline-flex p-1 rounded-full bg-black/40 border border-white/[0.08]">
+            {[['url', 'Website'], ['text', 'Paste text']].map(([mode, label]) => (
+              <button
+                key={mode}
+                onClick={() => setImportMode(mode)}
+                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${importMode === mode ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className={`flex flex-col gap-2.5 ${importMode === 'url' ? 'sm:flex-row' : ''}`}>
           <div className="relative flex-1">
-            <input
-              type="text"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="e.g. https://alexrivera.dev or https://github.com/alexrivera"
-              className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none focus:border-white/25 transition-all"
-            />
+            {importMode === 'url' ? (
+              <input
+                type="text"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                aria-label="Portfolio website address"
+                placeholder="e.g. https://yourname.dev or https://github.com/yourname"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none focus:border-white/25 transition-all"
+              />
+            ) : (
+              <textarea
+                rows={6}
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                aria-label="Resume or profile text"
+                placeholder="Paste your resume, Upwork profile or project notes..."
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none focus:border-white/25 transition-all leading-relaxed"
+              />
+            )}
           </div>
           <button
-            onClick={handleScrape}
-            disabled={isScraping || !urlInput.trim()}
+            onClick={handleImport}
+            disabled={isScraping || !importValue}
             className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#e5e5e7] disabled:opacity-30 text-black text-xs font-semibold tracking-tight transition-all flex items-center justify-center space-x-1.5 shrink-0"
           >
             {isScraping ? (
@@ -185,7 +209,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Extract Proof</span>
+                <span>Import</span>
               </>
             )}
           </button>
@@ -236,9 +260,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className="text-[11px] font-medium text-[#86868b]">
-              Verified Tech Stack ({portfolio.techStack.length})
+              Skills & Tools ({portfolio.techStack.length})
             </label>
-            <span className="text-[10px] text-[#6e6e73]">Press Enter to add custom tools</span>
+            <span className="text-[10px] text-[#6e6e73]">Press Enter to add, commas for several</span>
           </div>
           <div className="flex flex-wrap gap-1.5 p-2.5 bg-black/30 border border-white/[0.08] rounded-xl min-h-[46px] items-center">
             {portfolio.techStack.map(tag => (
@@ -249,6 +273,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                 <span>{tag}</span>
                 <button
                   type="button"
+                  aria-label={`Remove ${tag}`}
                   onClick={() => handleRemoveTag(tag)}
                   className="text-[#86868b] hover:text-white transition-colors ml-0.5"
                 >
@@ -261,7 +286,8 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
               onKeyDown={handleAddTag}
-              placeholder="+ Add tag..."
+              aria-label="Add a skill"
+              placeholder="+ Add skill..."
               className="bg-transparent text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none min-w-[100px] px-2 py-0.5"
             />
           </div>
@@ -303,6 +329,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                   <input
                     type="text"
                     value={proj.title}
+                    placeholder="What you built"
                     onChange={(e) => handleUpdateProject(idx, 'title', e.target.value)}
                     className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f7] font-medium focus:outline-none focus:border-white/20"
                   />
@@ -312,6 +339,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                   <input
                     type="text"
                     value={proj.client}
+                    placeholder="Who it was for"
                     onChange={(e) => handleUpdateProject(idx, 'client', e.target.value)}
                     className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#a1a1a6] focus:outline-none focus:border-white/20"
                   />
@@ -323,6 +351,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                 <textarea
                   rows={2}
                   value={proj.description}
+                  placeholder="What the problem was and how you solved it"
                   onChange={(e) => handleUpdateProject(idx, 'description', e.target.value)}
                   className="w-full bg-black/40 border border-white/[0.06] rounded-lg p-2.5 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/20 leading-relaxed"
                 />
@@ -333,6 +362,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                 <input
                   type="text"
                   value={proj.metrics}
+                  placeholder="A real result, e.g. checkout errors down 40%"
                   onChange={(e) => handleUpdateProject(idx, 'metrics', e.target.value)}
                   className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#30d158] font-medium focus:outline-none focus:border-apple-emerald/40"
                 />

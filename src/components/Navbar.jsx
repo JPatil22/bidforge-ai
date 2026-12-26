@@ -37,7 +37,7 @@ export default function Navbar({
           <div className="w-8 h-8 rounded-full bg-gradient-to-b from-white/15 to-white/5 border border-white/15 flex items-center justify-center shadow-inner group-hover:border-white/30 transition-all">
             <Zap className="w-4 h-4 text-white fill-white/80" />
           </div>
-          <div className="flex items-center space-x-2">
+          <div className={`items-center space-x-2 ${currentView === 'app' ? 'hidden lg:flex' : 'flex'}`}>
             <span className="font-semibold text-sm tracking-tight text-[#f5f5f7]">
               BidForge
             </span>
@@ -53,38 +53,38 @@ export default function Navbar({
           <nav className="flex items-center p-1 rounded-full bg-[#18181b]/80 border border-white/[0.08] shadow-inner">
             <button
               onClick={() => setActiveTab('job')}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
+              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
                 activeTab === 'job'
                   ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
                   : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
               }`}
             >
-              <Zap className="w-3.5 h-3.5" />
-              <span>Job Scanner</span>
+              <Zap className="hidden sm:block w-3.5 h-3.5" />
+              <span>Job<span className="hidden sm:inline"> Scanner</span></span>
             </button>
 
             <button
               onClick={() => setActiveTab('proposal')}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
+              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
                 activeTab === 'proposal'
                   ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
                   : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Proposal & Q&A</span>
+              <FileText className="hidden sm:block w-3.5 h-3.5" />
+              <span>Proposal<span className="hidden sm:inline"> & Q&A</span></span>
             </button>
 
             <button
               onClick={() => setActiveTab('portfolio')}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
+              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
                 activeTab === 'portfolio'
                   ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
                   : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Portfolio Vault</span>
+              <ShieldCheck className="hidden sm:block w-3.5 h-3.5" />
+              <span>Portfolio<span className="hidden sm:inline"> Vault</span></span>
             </button>
           </nav>
         ) : (
@@ -131,7 +131,7 @@ export default function Navbar({
             <>
               <button
                 onClick={() => setCurrentView('landing')}
-                className="hidden sm:inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-[11px] text-[#86868b] hover:text-[#f5f5f7] transition-all"
+                className="hidden md:inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-[11px] text-[#86868b] hover:text-[#f5f5f7] transition-all"
                 title="Return to Landing Page"
               >
                 <Home className="w-3 h-3" />
@@ -147,6 +147,7 @@ export default function Navbar({
                 onClick={onOpenSettings}
                 className="p-1.5 rounded-full text-[#86868b] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all"
                 title="Configure AI Models & Engine"
+                aria-label="Settings"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
               </button>

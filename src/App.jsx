@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import PortfolioVault from './components/PortfolioVault';
@@ -8,6 +8,9 @@ import SettingsModal from './components/SettingsModal';
 import Toast from './components/Toast';
 import { DEFAULT_PORTFOLIO, SAMPLE_JOBS } from './services/mockData';
 import { analyzeJob, generateFullProposal, getConfiguredProviders } from './services/api';
+import { confirmSkill } from './services/fit';
+import { addSkills, hasSampleProof, isValidPortfolio } from './services/portfolio';
+import { readStored, writeStored } from './services/storage';
 
 export default function App() {
   // Current High-Level View: 'landing' or 'app'
@@ -20,31 +23,38 @@ export default function App() {
   // Floating Toast state (Apple Dynamic Island style)
   const [toast, setToast] = useState({ message: '', type: 'success' });
 
+  const toastTimer = useRef(null);
+
   const triggerToast = (message, type = 'success') => {
+    clearTimeout(toastTimer.current);
     setToast({ message, type });
-    setTimeout(() => {
+    // Errors say what to do next, so leave them up for longer
+    toastTimer.current = setTimeout(() => {
       setToast({ message: '', type: 'success' });
-    }, 3200);
+    }, type === 'error' ? 8000 : 3200);
   };
 
   // Portfolio State (persisted in localStorage)
-  const [portfolio, setPortfolio] = useState(() => {
-    const saved = localStorage.getItem('bidforge_portfolio');
-    return saved ? JSON.parse(saved) : DEFAULT_PORTFOLIO;
-  });
+  const [portfolio, setPortfolio] = useState(() => readStored('bidforge_portfolio', DEFAULT_PORTFOLIO, isValidPortfolio));
 
   // Settings State
-  const [settings, setSettings] = useState(() => {
-    const saved = localStorage.getItem('bidforge_settings');
-    return saved ? JSON.parse(saved) : { provider: 'builtin', apiKey: '', tone: 'authoritative' };
-  });
+  const [settings, setSettings] = useState(() =>
+    readStored('bidforge_settings', { provider: 'builtin', apiKey: '', tone: 'authoritative' }));
 
-  // Job & Proposal State
-  const [jobText, setJobText] = useState(SAMPLE_JOBS[0].text);
-  const [analysis, setAnalysis] = useState(null);
-  const [proposal, setProposal] = useState(null);
+  // Job & Proposal State (persisted, so a refresh doesn't lose the work).
+  // The analysis and proposal remember which job they were made for.
+  const [draft] = useState(() => readStored('bidforge_draft', {}));
+  const [jobText, setJobText] = useState(typeof draft.jobText === 'string' ? draft.jobText : SAMPLE_JOBS[0].text);
+  const [analysis, setAnalysis] = useState(draft.analysis || null);
+  const [proposal, setProposal] = useState(draft.proposal || null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  // Never show or use an analysis of a different job
+  const currentAnalysis = analysis?.jobText === jobText ? analysis.data : null;
+  // The skills match goes out of date when the portfolio changes
+  const portfolioKey = JSON.stringify(portfolio);
+  const isAnalysisOutdated = Boolean(currentAnalysis) && analysis.portfolioKey !== portfolioKey;
 
   // First visit: use an AI provider the server already has a key for, instead of the demo engine
   useEffect(() => {
@@ -56,10 +66,9 @@ export default function App() {
     });
   }, []);
 
-  // Save portfolio changes
-  useEffect(() => {
-    localStorage.setItem('bidforge_portfolio', JSON.stringify(portfolio));
-  }, [portfolio]);
+  // Save changes
+  useEffect(() => writeStored('bidforge_portfolio', portfolio), [portfolio]);
+  useEffect(() => writeStored('bidforge_draft', { jobText, analysis, proposal }), [jobText, analysis, proposal]);
 
   // Handler for analyzing job
   const handleAnalyzeJob = async () => {
@@ -67,8 +76,9 @@ export default function App() {
     setIsAnalyzing(true);
     try {
       const data = await analyzeJob(jobText, portfolio, settings);
-      setAnalysis(data);
-      triggerToast(`Deconstructed job: ${data.traps?.length || 0} critical traps identified`, 'info');
+      setAnalysis({ jobText, portfolioKey, data });
+      const count = data.traps?.length || 0;
+      triggerToast(`Job analyzed: ${count} key ${count === 1 ? 'requirement' : 'requirements'} to address`, 'info');
     } catch (err) {
       triggerToast(err.message || 'Job analysis failed', 'error');
     } finally {
@@ -78,15 +88,20 @@ export default function App() {
 
   // Handler for generating proposal
   const handleGenerateProposal = async () => {
+    if (!jobText.trim()) {
+      triggerToast('Paste a job post first', 'error');
+      return;
+    }
+    if (proposal?.edited && !window.confirm('This replaces the current proposal, including your edits. Continue?')) return;
     setIsGenerating(true);
     try {
-      let currentAnalysis = analysis;
-      if (!currentAnalysis) {
-        currentAnalysis = await analyzeJob(jobText, portfolio, settings);
-        setAnalysis(currentAnalysis);
+      let jobAnalysis = currentAnalysis;
+      if (!jobAnalysis || isAnalysisOutdated) {
+        jobAnalysis = await analyzeJob(jobText, portfolio, settings);
+        setAnalysis({ jobText, portfolioKey, data: jobAnalysis });
       }
-      const propData = await generateFullProposal(jobText, portfolio, currentAnalysis, settings);
-      setProposal(propData);
+      const data = await generateFullProposal(jobText, portfolio, jobAnalysis, settings);
+      setProposal({ jobText, data, edited: false });
       setActiveTab('proposal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       triggerToast('Proposal and question answers generated!', 'success');
@@ -95,6 +110,22 @@ export default function App() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleEditProposal = (changes) => {
+    setProposal(p => ({ ...p, edited: true, data: { ...p.data, ...changes } }));
+  };
+
+  // The user has a skill the job wants but the portfolio didn't list
+  const handleAddSkill = (skill) => {
+    const updated = { ...portfolio, techStack: addSkills(portfolio.techStack, [skill]) };
+    setPortfolio(updated);
+    setAnalysis(a => ({
+      ...a,
+      portfolioKey: isAnalysisOutdated ? a.portfolioKey : JSON.stringify(updated),
+      data: { ...a.data, skills: confirmSkill(a.data.skills, skill) }
+    }));
+    triggerToast(`Added ${skill} to your skills`, 'success');
   };
 
   const handleLaunchApp = (tab = 'job') => {
@@ -154,25 +185,44 @@ export default function App() {
               </div>
             )}
 
+            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && hasSampleProof(portfolio) && (
+              <div className="max-w-4xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span>
+                  <span className="font-semibold text-apple-amber">Sample portfolio.</span>{' '}
+                  Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
+                </span>
+                <button
+                  onClick={() => setActiveTab('portfolio')}
+                  className="shrink-0 px-3 py-1 rounded-full bg-white text-black font-semibold hover:bg-[#e5e5e7] transition-all"
+                >
+                  Add my portfolio
+                </button>
+              </div>
+            )}
+
             {activeTab === 'job' && (
               <JobAnalyzer
                 jobText={jobText}
                 setJobText={setJobText}
-                analysis={analysis}
+                analysis={currentAnalysis}
+                isOutdated={isAnalysisOutdated}
                 isAnalyzing={isAnalyzing}
                 isGenerating={isGenerating}
                 onAnalyze={handleAnalyzeJob}
                 onProceedToProposal={handleGenerateProposal}
+                onAddSkill={handleAddSkill}
                 onTriggerToast={triggerToast}
               />
             )}
 
             {activeTab === 'proposal' && (
               <ProposalStudio
-                proposal={proposal}
+                proposal={proposal?.data}
+                proposalJob={proposal?.jobText}
+                isCurrentJob={proposal?.jobText === jobText}
                 isGenerating={isGenerating}
+                onEdit={handleEditProposal}
                 onRegenerate={handleGenerateProposal}
-                analysis={analysis}
                 onTriggerToast={triggerToast}
               />
             )}

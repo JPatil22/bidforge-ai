@@ -27,8 +27,9 @@ build/
 
 # Local env files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.vercel
 
 # Editor directories and files
 .vscode/*

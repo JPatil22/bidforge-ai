@@ -27,18 +27,21 @@ npm run dev
 ## 🛠️ Key Capabilities
 
 * **Portfolio Proof Vault:**
-  * Enter any portfolio link (e.g. `https://yourdomain.com` or GitHub profile) to auto-extract your tech stack, bio, and case studies.
+  * Enter any public portfolio link, or paste your resume or Upwork profile as text, to import your skills, bio, and case studies.
+  * Imports remove the made-up sample profile, and the app warns you while any of it is left.
   * Enter a **Production Incident / Failure Story** to ace tricky questions like: *"What broke and how did you find out?"*
 
 * **Job Deconstructor Studio:**
   * Paste any Upwork job post (includes pre-loaded 1-click test data for the **California Law Firm $25k** posting and a **Health CRM $15k** posting).
   * Automatically highlights **Critical Disqualification Traps** (e.g., why you must pitch a deterministic court date library instead of LLM arithmetic).
+  * **Your Skills vs This Job:** compares the skills the job asks for with your portfolio, gives a fit score, and lets you add a skill you have but didn't list.
   * Outlines the **Executive Deliverable Scope** and **Engineered Architecture Blueprint**.
 
 * **Proposal & Screening Q&A Studio:**
   * Grounded cover letter that addresses risks and recommended stack upfront.
   * Dedicated, separate copy buttons for each Upwork screening question box.
-  * Character and word counters with real-time editing.
+  * Character and word counters with real-time editing. Your job, analysis and edits are saved in the browser.
+  * Warns about `[ADD A REAL EXAMPLE]` placeholders you still need to fill in.
   * Pricing recommendations and monthly upkeep retainer upsell ideas.
 
 * **Configurable AI Engine:**
@@ -46,3 +49,12 @@ npm run dev
   * Paste your API key in Settings, or leave it blank and set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in `.env` (see `.env.example`). Models can be overridden with `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `GEMINI_MODEL`.
   * The **Demo Engine** works with no key but returns canned output written for the sample law-firm job.
 
+---
+
+## ✅ Tests
+
+```bash
+npm test
+```
+
+Runs offline, with AI replies faked. `POST /api` calls are limited to 40 per 10 minutes per visitor; change it with `RATE_LIMIT`.

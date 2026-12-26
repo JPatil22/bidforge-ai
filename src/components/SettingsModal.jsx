@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Key, Cpu, Sparkles, Check, Shield } from 'lucide-react';
+import { X, Key, Cpu, Shield } from 'lucide-react';
+import { writeStored } from '../services/storage';
 
 export default function SettingsModal({ isOpen, onClose, settings, setSettings, onTriggerToast }) {
   const [localSettings, setLocalSettings] = useState(settings);
@@ -13,7 +14,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
 
   const handleSave = () => {
     setSettings(localSettings);
-    localStorage.setItem('bidforge_settings', JSON.stringify(localSettings));
+    writeStored('bidforge_settings', localSettings);
     if (onTriggerToast) {
       onTriggerToast('Settings updated', 'success');
     }
@@ -25,6 +26,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
       <div className="apple-glass-card rounded-3xl w-full max-w-md p-6 shadow-2xl relative border border-white/15">
         <button
           onClick={onClose}
+          aria-label="Close settings"
           className="absolute top-4 right-4 text-[#86868b] hover:text-white transition-colors p-1"
         >
           <X className="w-4 h-4" />
@@ -88,7 +90,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
               onChange={(e) => setLocalSettings(s => ({ ...s, tone: e.target.value }))}
               className="w-full bg-black/50 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
             >
-              <option value="authoritative">Authoritative Systems Architect (Addresses malpractice risks upfront)</option>
+              <option value="authoritative">Authoritative Systems Architect (Leads with the biggest risk)</option>
               <option value="pragmatic">Pragmatic Consultant (Focus on ROI, milestones, quick MVP)</option>
               <option value="concise">Concise Specialist (Bullet-driven technical answers)</option>
             </select>

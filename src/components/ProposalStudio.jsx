@@ -1,42 +1,49 @@
 import React, { useState } from 'react';
-import { 
-  Copy, 
-  Check, 
-  Sparkles, 
-  FileText, 
-  DollarSign, 
-  Calendar, 
-  HelpCircle, 
+import {
+  Copy,
+  Check,
+  Sparkles,
+  FileText,
+  DollarSign,
+  Calendar,
+  HelpCircle,
   RefreshCw,
   Download,
   BookOpen,
   Lightbulb,
-  MessageSquare
+  AlertTriangle
 } from 'lucide-react';
+import { countPlaceholders, jobTitle } from '../services/proposal';
 
-export default function ProposalStudio({ 
-  proposal, 
-  isGenerating, 
-  onRegenerate, 
-  analysis,
-  onTriggerToast 
+const UPWORK_LETTER_LIMIT = 5000;
+
+export default function ProposalStudio({
+  proposal,
+  proposalJob,
+  isCurrentJob,
+  isGenerating,
+  onEdit,
+  onRegenerate,
+  onTriggerToast
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
-  const [coverLetterText, setCoverLetterText] = useState(proposal?.coverLetter || '');
-  const [answers, setAnswers] = useState(proposal?.questionAnswers || []);
   const [laymanTab, setLaymanTab] = useState('overview');
 
-  React.useEffect(() => {
-    if (proposal) {
-      setCoverLetterText(proposal.coverLetter || '');
-      setAnswers(proposal.questionAnswers || []);
-    }
-  }, [proposal]);
+  const coverLetterText = proposal?.coverLetter || '';
+  const answers = proposal?.questionAnswers || [];
+  const placeholders = countPlaceholders(proposal);
 
-  const handleCopy = (text, key, label) => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = async (text, key, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      onTriggerToast('Your browser blocked copying. Select the text and copy it yourself.', 'error');
+      return;
+    }
     setCopiedKey(key);
-    if (onTriggerToast) {
+    if (placeholders > 0) {
+      onTriggerToast(`Copied ${label}. Fill in the [ADD ...] placeholders before you send it.`, 'info');
+    } else {
       onTriggerToast(`Copied ${label} to clipboard`, 'success');
     }
     setTimeout(() => setCopiedKey(null), 2500);
@@ -73,12 +80,10 @@ export default function ProposalStudio({
   };
 
   const handleAnswerChange = (index, newAnswer) => {
-    const updated = [...answers];
-    updated[index] = { ...updated[index], answer: newAnswer };
-    setAnswers(updated);
+    onEdit({ questionAnswers: answers.map((item, i) => (i === index ? { ...item, answer: newAnswer } : item)) });
   };
 
-  if (!proposal && isGenerating) {
+  if (isGenerating && (!proposal || !isCurrentJob)) {
     return (
       <div className="max-w-2xl mx-auto py-24 text-center space-y-5 animate-fade-in">
         <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/[0.08] text-white flex items-center justify-center mx-auto shadow-inner">
@@ -86,15 +91,15 @@ export default function ProposalStudio({
         </div>
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight text-[#f5f5f7]">
-            Synthesizing Grounded Proposal & Answers...
+            Writing Your Custom Proposal & Answers...
           </h2>
           <p className="text-xs text-[#86868b] max-w-md mx-auto leading-relaxed">
-            Extracting client pitfalls, grounding claims in your verified portfolio proof, and generating high-conversion answers.
+            Addressing client requirements, matching with your portfolio proof, and drafting high-converting screening answers.
           </p>
         </div>
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] text-[#a1a1a6]">
           <Sparkles className="w-3.5 h-3.5 text-apple-emerald animate-pulse" />
-          <span>AI model reasoning in progress (takes ~10–15s)</span>
+          <span>AI model writing in progress (usually under a minute)</span>
         </div>
       </div>
     );
@@ -110,7 +115,7 @@ export default function ProposalStudio({
           No proposal generated yet.
         </h2>
         <p className="text-xs text-[#86868b] max-w-sm mx-auto leading-relaxed">
-          Open the Job Scanner first, deconstruct the posting, and tap <strong>Generate Grounded Proposal</strong> to synthesize your portfolio proof into winning answers.
+          Open the Job Scanner first, analyze the job post, and tap <strong>Generate Tailored Proposal</strong> to build your winning answers.
         </p>
       </div>
     );
@@ -118,19 +123,36 @@ export default function ProposalStudio({
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-20 animate-fade-in">
-      
+
       {/* Top Header */}
       <div className="text-center pt-4 pb-2 space-y-3">
         <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-[#a1a1a6] tracking-tight">
           <Sparkles className="w-3 h-3 text-apple-emerald" />
-          <span>Stage 2: Production-Ready Deal Package</span>
+          <span>Step 2: Ready-to-Send Proposal Package</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f5f5f7]">
-          Grounded Proposal & Answers.
+          Your Custom Proposal & Answers.
         </h1>
         <p className="text-sm text-[#86868b] max-w-xl mx-auto font-normal leading-relaxed">
-          Engineered to pass every client filter, avoid malpractice traps, and provide exact answers for each Upwork submission box.
+          Tailored to address client requirements, showcase your proof, and provide ready-to-paste answers for Upwork.
         </p>
+
+        <p className="text-xs text-[#a1a1a6]">Written for: {jobTitle(proposalJob)}</p>
+
+        {!isCurrentJob && (
+          <p className="text-xs text-apple-amber">
+            The Job Scanner now has a different job. Regenerate to write a proposal for that one.
+          </p>
+        )}
+
+        {placeholders > 0 && (
+          <div className="max-w-xl mx-auto px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex items-start gap-2 text-left">
+            <AlertTriangle className="w-3.5 h-3.5 text-apple-amber shrink-0 mt-0.5" />
+            <span>
+              {placeholders} {placeholders === 1 ? 'place needs' : 'places need'} a real example from you. Search for "[ADD" below and fill {placeholders === 1 ? 'it' : 'them'} in before you send this.
+            </span>
+          </div>
+        )}
 
         {/* Global Action Bar */}
         <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
@@ -182,7 +204,7 @@ export default function ProposalStudio({
                 What This Proposal Is About (In Layman's Terms)
               </span>
             </div>
-            
+
             <button
               onClick={() => {
                 const summaryText = `THE ELEVATOR PITCH:\n${proposal.laymanSummary.pitchInOneSentence}\n\nWHAT WE ARE BUILDING:\n` +
@@ -198,46 +220,45 @@ export default function ProposalStudio({
           </div>
 
           {/* 1-Sentence Elevator Pitch */}
-          <div className="p-3.5 bg-black/50 border border-white/[0.08] rounded-xl">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-apple-blue block mb-1">
-              THE 1-SENTENCE ELEVATOR PITCH:
-            </span>
-            <p className="text-xs text-[#f5f5f7] leading-relaxed font-medium">
-              "{proposal.laymanSummary.pitchInOneSentence}"
-            </p>
-          </div>
+          {proposal.laymanSummary.pitchInOneSentence && (
+            <div className="p-3.5 bg-black/50 border border-white/[0.08] rounded-xl">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-apple-blue block mb-1">
+                THE 1-SENTENCE ELEVATOR PITCH:
+              </span>
+              <p className="text-xs text-[#f5f5f7] leading-relaxed font-medium">
+                "{proposal.laymanSummary.pitchInOneSentence}"
+              </p>
+            </div>
+          )}
 
           {/* Sub Segmented Controls */}
           <div className="flex items-center space-x-2 pt-1">
-            <div className="inline-flex p-1 rounded-full bg-black/40 border border-white/[0.08]">
+            <div className="inline-flex p-1 rounded-2xl sm:rounded-full bg-black/40 border border-white/[0.08]">
               <button
                 onClick={() => setLaymanTab('overview')}
-                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${
-                  laymanTab === 'overview' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${laymanTab === 'overview' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
+                  }`}
               >
-                4 Core Building Blocks
+                Core Building Blocks
               </button>
               <button
                 onClick={() => setLaymanTab('strategy')}
-                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${
-                  laymanTab === 'strategy' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${laymanTab === 'strategy' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
+                  }`}
               >
                 Why This Beats Other Bids
               </button>
               <button
                 onClick={() => setLaymanTab('interview')}
-                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${
-                  laymanTab === 'interview' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${laymanTab === 'interview' ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'
+                  }`}
               >
                 Client Interview Cheat Sheet
               </button>
             </div>
           </div>
 
-          {/* Tab 1: 4 Core Building Blocks */}
+          {/* Tab 1: Core Building Blocks */}
           {laymanTab === 'overview' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 animate-fade-in">
               {proposal.laymanSummary.keyPillars.map((p, idx) => (
@@ -277,7 +298,7 @@ export default function ProposalStudio({
       )}
 
       {/* Pricing & Upsell Intelligence */}
-      {proposal?.pricingRecommendation && (
+      {proposal?.pricingRecommendation?.model && (
         <div className="apple-glass-card rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex items-start space-x-3">
             <div className="p-2 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white shrink-0">
@@ -291,7 +312,7 @@ export default function ProposalStudio({
             </div>
           </div>
 
-          <div className="flex items-start space-x-3">
+          {proposal.pricingRecommendation.ongoingMaintenance && <div className="flex items-start space-x-3">
             <div className="p-2 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white shrink-0">
               <Calendar className="w-4 h-4 text-apple-emerald" />
             </div>
@@ -301,7 +322,7 @@ export default function ProposalStudio({
                 {proposal.pricingRecommendation.ongoingMaintenance}
               </p>
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -314,10 +335,10 @@ export default function ProposalStudio({
               Upwork Cover Letter Field
             </span>
           </div>
-          
+
           <div className="flex items-center space-x-2.5">
-            <span className="text-[11px] font-mono text-[#6e6e73]">
-              {coverLetterText.split(/\s+/).filter(Boolean).length} words
+            <span className={`text-[11px] font-mono ${coverLetterText.length > UPWORK_LETTER_LIMIT ? 'text-apple-rose' : 'text-[#86868b]'}`}>
+              {coverLetterText.split(/\s+/).filter(Boolean).length} words · {coverLetterText.length.toLocaleString()}/{UPWORK_LETTER_LIMIT.toLocaleString()} chars
             </span>
             <button
               onClick={() => handleCopy(coverLetterText, 'cover', 'Cover Letter')}
@@ -332,7 +353,7 @@ export default function ProposalStudio({
         <textarea
           rows={11}
           value={coverLetterText}
-          onChange={(e) => setCoverLetterText(e.target.value)}
+          onChange={(e) => onEdit({ coverLetter: e.target.value })}
           className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-4 text-xs font-mono text-[#f5f5f7] focus:outline-none focus:border-white/25 leading-relaxed transition-all"
         />
       </div>
