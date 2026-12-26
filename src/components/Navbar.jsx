@@ -41,9 +41,6 @@ export default function Navbar({
             <span className="font-semibold text-sm tracking-tight text-[#f5f5f7]">
               BidForge
             </span>
-            <span className="text-[10px] font-medium tracking-wide uppercase px-2 py-0.5 rounded-full bg-white/[0.06] text-[#a1a1a6] border border-white/[0.08]">
-              Pro
-            </span>
           </div>
         </button>
 
