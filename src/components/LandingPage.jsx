@@ -262,114 +262,7 @@ export default function LandingPage({ onLaunchApp, onSelectSampleJob }) {
         </div>
       </section>
 
-      {/* 5. PRICING SECTION */}
-      <section className="max-w-4xl mx-auto px-4 space-y-8">
-        <div className="text-center space-y-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-apple-emerald block">Simple, High-ROI Pricing</span>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Pays for itself with just one closed contract.
-          </h2>
-          <p className="text-xs sm:text-sm text-[#86868b] max-w-md mx-auto">
-            Winning one $5,000 project covers your subscription for the next 10 years.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-          {/* Plan 1 */}
-          <div className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6 text-left flex flex-col justify-between">
-            <div className="space-y-4">
-              <div>
-                <span className="text-xs font-bold uppercase text-[#86868b] tracking-wider block">Solo Freelancer</span>
-                <div className="flex items-baseline space-x-1 mt-1">
-                  <span className="text-3xl font-extrabold text-white">$29</span>
-                  <span className="text-xs text-[#86868b]">/ month</span>
-                </div>
-                <p className="text-xs text-[#86868b] mt-1">For independent engineers and specialists bidding on high-ticket gigs.</p>
-              </div>
-
-              <div className="space-y-2.5 pt-2 text-xs text-[#a1a1a6]">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Unlimited Upwork Job Scans</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Disqualification Trap Detector</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Personal Portfolio Vault</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Screening Q&A Answer Generator</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Plain English Zoom Cheat Sheet</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onLaunchApp('job')}
-              className="w-full py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold tracking-tight transition-all border border-white/[0.1]"
-            >
-              Get Started Free
-            </button>
-          </div>
-
-          {/* Plan 2: Pro Agency */}
-          <div className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6 text-left border-indigo-500/30 shadow-apple-glow flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-white text-black text-[9px] font-extrabold uppercase px-3 py-1 rounded-bl-xl tracking-wider">
-              Most Popular
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <span className="text-xs font-bold uppercase text-apple-blue tracking-wider block">Agency & Boutique Studio</span>
-                <div className="flex items-baseline space-x-1 mt-1">
-                  <span className="text-3xl font-extrabold text-white">$69</span>
-                  <span className="text-xs text-[#86868b]">/ month</span>
-                </div>
-                <p className="text-xs text-[#86868b] mt-1">For agencies managing multiple developer/designer profiles and larger bids.</p>
-              </div>
-
-              <div className="space-y-2.5 pt-2 text-xs text-slate-200">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Everything in Solo Freelancer</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Multiple Team Member Profiles</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Custom API Key Integration (Claude / GPT / Gemini)</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Milestone Staging & Retainer Upsell Engine</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-apple-emerald shrink-0" />
-                  <span>Priority Model Bandwidth</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onLaunchApp('job')}
-              className="w-full py-2.5 rounded-full bg-white hover:bg-[#e5e5e7] text-black text-xs font-semibold tracking-tight transition-all shadow-md active:scale-[0.98]"
-            >
-              Start Free Trial
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. FAQ ACCORDION */}
+      {/* 5. FAQ ACCORDION */}
       <section className="max-w-3xl mx-auto px-4 space-y-6 text-left">
         <div className="text-center space-y-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-apple-blue block">Answers to Common Questions</span>
@@ -400,7 +293,7 @@ export default function LandingPage({ onLaunchApp, onSelectSampleJob }) {
         </div>
       </section>
 
-      {/* 7. FINAL HIGH-CONVERTING CTA BANNER */}
+      {/* 6. FINAL HIGH-CONVERTING CTA BANNER */}
       <section className="max-w-4xl mx-auto px-4">
         <div className="apple-glass-card rounded-3xl p-8 sm:p-12 text-center space-y-6 border border-white/10 shadow-apple-card relative overflow-hidden">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-apple-blue/10 rounded-full blur-3xl -z-10 pointer-events-none" />
