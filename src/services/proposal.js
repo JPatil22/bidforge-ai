@@ -11,3 +11,6 @@ export function jobTitle(jobText) {
   const line = jobText.split('\n').map(l => l.trim()).find(l => l.length > 15) || jobText.trim();
   return line.length > 80 ? `${line.slice(0, 80).trimEnd()}…` : line;
 }
+
+// Questions often keep the number they had in the job post, which the lists here already show
+export const withoutNumber = (question) => question.replace(/^\s*(?:Q(?:uestion)?\s*)?\d{1,2}\s*[.):]\s+/i, '');

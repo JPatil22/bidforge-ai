@@ -1,23 +1,77 @@
-import React from 'react';
-import {
-  Zap,
-  HelpCircle,
-  Layers,
-  Cpu,
-  ArrowRight,
-  Sparkles,
-  ShieldAlert,
-  Target,
-  Plus
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { SAMPLE_JOBS } from '../services/mockData';
 import { scoreFit } from '../services/fit';
+import { withoutNumber } from '../services/proposal';
+import { prefersReducedMotion, scrollToElement, stagger } from '../services/motion';
 
 const SKILL_STYLES = {
-  match: { label: 'You have this', className: 'bg-apple-emerald/15 text-apple-emerald border-apple-emerald/30' },
-  partial: { label: 'Related', className: 'bg-apple-amber/15 text-apple-amber border-apple-amber/30' },
-  gap: { label: 'Not shown', className: 'bg-apple-rose/15 text-apple-rose border-apple-rose/30' }
+  match: { label: 'You have this', className: 'bg-good-soft text-good' },
+  partial: { label: 'Related', className: 'bg-warn-soft text-warn' },
+  gap: { label: 'Not shown', className: 'bg-bad-soft text-bad' }
 };
+
+const SAMPLE_LABELS = { 'law-firm-ca': 'Law firm, $25k' };
+
+function useCountUp(target) {
+  const [value, setValue] = useState(0);
+  const shown = useRef(0);
+
+  useEffect(() => {
+    const from = shown.current;
+    const start = performance.now();
+    const duration = prefersReducedMotion() ? 0 : 900;
+    let frame;
+    const tick = (now) => {
+      const progress = duration ? Math.min(Math.max(now - start, 0) / duration, 1) : 1;
+      shown.current = Math.round(from + (target - from) * (1 - (1 - progress) ** 3));
+      setValue(shown.current);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  return value;
+}
+
+function FitScore({ fit }) {
+  const count = useCountUp(fit.score);
+  const color = fit.score >= 75 ? 'bg-[#19a866]' : fit.score >= 50 ? 'bg-[#e0a100]' : 'bg-[#dc4a40]';
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">Your skills and this job</h2>
+          <p className="text-sm text-muted">{fit.label}</p>
+        </div>
+        <p className="text-4xl font-extrabold tabular-nums tracking-tight">
+          <span className="sr-only">{fit.score}% fit</span>
+          <span aria-hidden="true">{count}%</span>
+        </p>
+      </div>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface">
+        <div style={{ width: `${fit.score}%` }} className={`h-full origin-left animate-grow rounded-full transition-[width] duration-700 ease-settle ${color}`} />
+      </div>
+    </div>
+  );
+}
+
+function AnalysisSkeleton() {
+  return (
+    <div role="status" className="animate-rise space-y-6">
+      <div className="card space-y-5">
+        <p className="flex items-center gap-3 text-base font-semibold"><span className="spinner text-accent" /> Reading the job post...</p>
+        {[80, 65, 72, 50].map(width => (
+          <div key={width} className="space-y-2" aria-hidden="true">
+            <div className="skeleton h-4" style={{ width: `${width / 2}%` }} />
+            <div className="skeleton h-3" style={{ width: `${width}%` }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function JobAnalyzer({
   jobText,
@@ -33,303 +87,189 @@ export default function JobAnalyzer({
   onTriggerToast
 }) {
   const fit = scoreFit(analysis?.skills);
+  const resultsRef = useRef(null);
 
-  const handleSelectDemo = (demoId) => {
+  const wasAnalyzing = useRef(false);
+
+  // The results start below the job post, so bring them into view: once while they load,
+  // and again when they arrive, as only then is the page long enough to scroll all the way
+  useEffect(() => {
+    if (isAnalyzing || (wasAnalyzing.current && analysis)) scrollToElement(resultsRef.current);
+    wasAnalyzing.current = isAnalyzing;
+  }, [isAnalyzing]);
+
+  const handleSelectDemo = (demo) => {
     const isOwnText = jobText.trim() && !SAMPLE_JOBS.some(j => j.text === jobText);
     if (isOwnText && !window.confirm('This replaces the job post you pasted. Continue?')) return;
-    const demo = SAMPLE_JOBS.find(j => j.id === demoId);
-    if (demo) {
-      setJobText(demo.text);
-      if (onTriggerToast) {
-        onTriggerToast(`Switched to: ${demo.title.slice(0, 40)}...`, 'info');
-      }
-    }
+    setJobText(demo.text);
+    onTriggerToast(`Loaded: ${demo.title.slice(0, 40)}...`, 'info');
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10 pb-20 animate-fade-in">
-
-      {/* Hero Header */}
-      <div className="text-center pt-4 pb-2 space-y-3">
-        <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-[#a1a1a6] tracking-tight">
-          <Zap className="w-3 h-3 text-white fill-white" />
-          <span>Step 1: Job Scan & Requirements Analysis</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f5f5f7]">
-          Win high-paying Upwork jobs<br />with tailored, proof-backed proposals.
-        </h1>
-        <p className="text-sm text-[#86868b] max-w-xl mx-auto font-normal leading-relaxed">
-          Paste any Upwork job post. BidForge spots client red flags, identifies screening questions, and plans your winning proposal.
+    <div className="mx-auto max-w-4xl space-y-8 pb-20 pt-6 sm:pt-8">
+      <div className="animate-rise">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Check a job post</h1>
+        <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-muted">
+          See what the client really wants and how you match, then turn it into a proposal.
         </p>
+      </div>
 
-        {/* Apple Segmented Job Switcher */}
-        <div className="pt-2 flex justify-center">
-          <div className="inline-flex p-1 rounded-full bg-[#18181b]/80 border border-white/[0.08] shadow-inner">
+      <div style={stagger(1)} className="card animate-rise">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <label htmlFor="job-post" className="text-base font-semibold">Upwork job post</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-muted">Try a sample:</span>
             {SAMPLE_JOBS.map(job => (
               <button
                 key={job.id}
-                onClick={() => handleSelectDemo(job.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-tight transition-all duration-200 ${jobText === job.text
-                    ? 'bg-white text-black font-semibold shadow-sm'
-                    : 'text-[#86868b] hover:text-[#f5f5f7]'
-                  }`}
+                onClick={() => handleSelectDemo(job)}
+                aria-pressed={jobText === job.text}
+                className={`btn btn-sm ${jobText === job.text ? 'border border-accent bg-accent-soft text-accent-dark' : 'btn-quiet'}`}
               >
-                {job.id === 'law-firm-ca' ? '⚖️ CA Law Firm ($25k)' : '🏥 Health Network ($15k)'}
+                {SAMPLE_LABELS[job.id] || 'Health network, $15k'}
               </button>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Job Text Input Box */}
-      <div className="apple-glass-card rounded-2xl p-6 transition-all space-y-4">
-        <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">
-          <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-            Upwork Job Post & Client Screening Questions
-          </span>
-          <span className="text-[11px] font-mono text-[#86868b]">
-            {jobText.length.toLocaleString()} characters
-          </span>
-        </div>
 
         <textarea
+          id="job-post"
           rows={9}
-          aria-label="Upwork job post"
           value={jobText}
           onChange={(e) => setJobText(e.target.value)}
           placeholder="Paste the full Upwork job post here..."
-          className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-4 text-xs font-mono text-[#f5f5f7] focus:outline-none focus:border-white/25 leading-relaxed transition-all"
+          className="field"
         />
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-          <p className="text-xs text-[#86868b]">
-            Your job post and portfolio are sent to the AI provider chosen in Settings.{' '}
-            <button onClick={onOpenPrivacy} className="min-h-6 underline hover:text-white transition-colors">Privacy</button>
+        <div className="mt-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted">
+            {jobText.length.toLocaleString()} characters. Your job post and portfolio are sent to the AI provider chosen in Settings.{' '}
+            <button onClick={onOpenPrivacy} className="text-link">Privacy</button>
           </p>
-          <button
-            onClick={onAnalyze}
-            disabled={isAnalyzing || !jobText.trim()}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-white hover:bg-[#e5e5e7] disabled:opacity-30 text-black text-xs font-semibold tracking-tight transition-all shadow-[0_2px_12px_rgba(255,255,255,0.15)] flex items-center justify-center space-x-2 shrink-0 active:scale-[0.98]"
-          >
-            {isAnalyzing ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                <span>Analyzing Job Post...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Analyze Job Post</span>
-              </>
-            )}
+          <button onClick={onAnalyze} disabled={isAnalyzing || !jobText.trim()} className="btn btn-primary w-full sm:w-auto">
+            {isAnalyzing && <span className="spinner" />}
+            {isAnalyzing ? 'Analyzing...' : 'Analyze job post'}
           </button>
         </div>
       </div>
 
-      {/* Analysis Output Section */}
-      {analysis && (
-        <div className="space-y-6 animate-fade-in">
+      <div ref={resultsRef} className="scroll-mt-24">
+        {isAnalyzing && <AnalysisSkeleton />}
 
-          {/* Skills match */}
-          {fit && (
-            <div className="apple-glass-card rounded-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3 pb-1 border-b border-white/[0.06]">
-                <div className="flex items-center space-x-2">
-                  <Target className="w-4 h-4 text-apple-emerald" />
-                  <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-                    Your Skills vs This Job
-                  </span>
-                </div>
-                <span className="text-xs font-semibold text-[#f5f5f7] whitespace-nowrap">
-                  {fit.label} · {fit.score}%
-                </span>
-              </div>
-
-              {isOutdated && (
-                <p className="text-xs text-apple-amber">
-                  Your portfolio has changed since this check. Analyze the job again to update it.
-                </p>
-              )}
-
-              <div className="space-y-2">
-                {analysis.skills.map((item, idx) => {
-                  const style = SKILL_STYLES[item.status];
-                  return (
-                    <div key={idx} className="p-3 bg-black/40 border border-white/[0.06] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-xs font-semibold text-[#f5f5f7]">{item.skill}</span>
-                        {item.importance === 'required' && (
-                          <span className="ml-2 text-[10px] text-[#86868b]">Required</span>
-                        )}
-                        <p className="text-xs text-[#86868b] leading-relaxed">{item.evidence}</p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${style.className}`}>
-                          {style.label}
-                        </span>
-                        {item.status !== 'match' && (
-                          <button
-                            onClick={() => onAddSkill(item.skill)}
-                            className="px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[#f5f5f7] border border-white/[0.1] text-[11px] font-medium flex items-center space-x-1 transition-all"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>I have this</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-[#86868b] leading-relaxed">
-                Compared with your Portfolio Vault. Only add skills you really have: your proposal will claim them.
-              </p>
-            </div>
-          )}
-
-          {/* 1. Critical Disqualification Traps */}
-          <div className="apple-glass-card rounded-2xl p-6 space-y-4 border-rose-500/20">
-            <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">
-              <div className="flex items-center space-x-2">
-                <ShieldAlert className="w-4 h-4 text-apple-rose" />
-                <span className="text-xs font-semibold tracking-tight uppercase text-apple-rose">
-                  Client Red Flags & Requirements ({analysis.traps?.length || 0})
-                </span>
-              </div>
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-apple-rose/10 text-apple-rose border border-apple-rose/20">
-                Important Notes
-              </span>
-            </div>
-
-            {!analysis.traps?.length && (
-              <p className="text-xs text-[#86868b]">No hidden requirements found in this post.</p>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {analysis.traps?.map((trap, idx) => (
-                <div
-                  key={idx}
-                  className="bg-black/50 border border-white/[0.07] rounded-xl p-4 flex flex-col justify-between space-y-2 hover:border-white/15 transition-all"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full ${trap.severity === 'CRITICAL'
-                          ? 'bg-apple-rose/20 text-apple-rose border border-apple-rose/30'
-                          : 'bg-apple-amber/20 text-apple-amber border border-apple-amber/30'
-                        }`}>
-                        {trap.severity === 'CRITICAL' ? 'Must Mention' : 'Key Preference'}
-                      </span>
-                    </div>
-                    <h3 className="text-xs font-semibold text-[#f5f5f7] tracking-tight">{trap.title}</h3>
-                    <p className="text-xs text-[#86868b] leading-relaxed mt-1">
-                      {trap.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 2. Project Scope & Architecture Spec Sheet */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-            {/* Scope Matrix */}
-            <div className="apple-glass-card rounded-2xl p-6 space-y-4">
-              <div className="flex items-center space-x-2 pb-1 border-b border-white/[0.06]">
-                <Layers className="w-4 h-4 text-[#a1a1a6]" />
-                <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-                  Project Scope & Milestones
-                </span>
-              </div>
-              <div className="space-y-2.5">
-                {analysis.scopeBuckets?.map((item, idx) => (
-                  <div key={idx} className="p-3 bg-black/40 border border-white/[0.06] rounded-xl space-y-0.5">
-                    <span className="text-xs font-semibold text-[#f5f5f7] block">{item.name}</span>
-                    <p className="text-xs text-[#86868b] leading-relaxed">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Architecture Tech Spec */}
-            <div className="apple-glass-card rounded-2xl p-6 space-y-4">
-              <div className="flex items-center space-x-2 pb-1 border-b border-white/[0.06]">
-                <Cpu className="w-4 h-4 text-apple-blue" />
-                <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-                  Recommended Tech Stack
-                </span>
-              </div>
-              <div className="space-y-2 text-xs">
-                {analysis.recommendedStack?.map((item, idx) => (
-                  <div key={idx} className="p-3 bg-black/40 border border-white/[0.06] rounded-xl space-y-0.5">
-                    <span className="text-xs font-semibold text-apple-blue block">{item.component}</span>
-                    <p className="text-xs text-[#86868b] leading-relaxed">{item.choice}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-
-          {/* 3. Mandatory Screening Questions */}
-          <div className="apple-glass-card rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">
-              <div className="flex items-center space-x-2">
-                <HelpCircle className="w-4 h-4 text-apple-amber" />
-                <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-                  Client Screening Questions ({analysis.detectedQuestions?.length || 0})
-                </span>
-              </div>
-              <span className="text-[11px] text-[#86868b]">Answer these to stand out from other bids</span>
-            </div>
-
-            <div className="space-y-2">
-              {(!analysis.detectedQuestions || analysis.detectedQuestions.length === 0) ? (
-                <div className="p-4 bg-black/40 border border-white/[0.06] rounded-xl text-center">
-                  <p className="text-xs text-[#86868b]">
-                    No screening questions in this job post. Your proposal will focus entirely on the main cover letter!
+        {analysis && !isAnalyzing && (
+          <div className="space-y-6">
+            {fit && (
+              <section className="card animate-rise">
+                <FitScore fit={fit} />
+                {isOutdated && (
+                  <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">
+                    Your portfolio has changed since this check. Analyze the job again to update it.
                   </p>
-                </div>
-              ) : (
-                analysis.detectedQuestions.map((q, idx) => (
-                  <div key={idx} className="p-3 bg-black/40 border border-white/[0.06] rounded-xl flex items-start space-x-3">
-                    <span className="w-5 h-5 rounded-full bg-white/[0.08] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      {idx + 1}
-                    </span>
-                    <p className="text-xs font-medium text-[#f5f5f7] leading-relaxed">{q}</p>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Bottom Proceed Action */}
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/[0.06]">
-              <span className="text-xs text-[#86868b]">
-                {isGenerating
-                  ? 'Writing your proposal backed by your real portfolio proof...'
-                  : 'Ready to write your custom, winning proposal.'}
-              </span>
-              <button
-                onClick={onProceedToProposal}
-                disabled={isGenerating || isAnalyzing}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-[#e5e5e7] disabled:opacity-50 disabled:cursor-not-allowed text-black text-xs font-semibold tracking-tight shadow-[0_2px_15px_rgba(255,255,255,0.2)] flex items-center justify-center space-x-2 transition-all active:scale-[0.98] shrink-0"
-              >
-                {isGenerating ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                    <span>Writing Proposal & Answers...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Generate Tailored Proposal & Answers</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
                 )}
-              </button>
-            </div>
-          </div>
+                <ul className="mt-5 divide-y divide-line border-t border-line">
+                  {analysis.skills.map((item, idx) => {
+                    const style = SKILL_STYLES[item.status];
+                    return (
+                      <li key={idx} style={stagger(idx, 150)} className="flex animate-rise flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+                        <div className="min-w-0">
+                          <h3 className="text-[15px] font-semibold">
+                            {item.skill}
+                            {item.importance === 'required' && <span className="ml-2 text-[13px] font-normal text-muted">Required</span>}
+                          </h3>
+                          <p className="mt-0.5 text-sm leading-relaxed text-muted">{item.evidence}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span key={item.status} className={`tag animate-pop ${style.className}`}>{style.label}</span>
+                          {item.status !== 'match' && (
+                            <button onClick={() => onAddSkill(item.skill)} className="btn btn-sm btn-quiet">
+                              <Plus className="h-3.5 w-3.5" />
+                              I have this
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
+                  Only add skills you really have: your proposal will claim them.
+                </p>
+              </section>
+            )}
 
-        </div>
-      )}
+            <section style={stagger(2)} className="card animate-rise">
+              <h2 className="text-xl font-bold tracking-tight">What your bid must cover</h2>
+              {analysis.traps?.length ? (
+                <ul className={`mt-4 grid gap-3 ${analysis.traps.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                  {analysis.traps.map((trap, idx) => (
+                    <li key={idx} style={stagger(idx, 250)} className="panel animate-rise">
+                      <span className={`tag ${trap.severity === 'CRITICAL' ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn'}`}>
+                        {trap.severity === 'CRITICAL' ? 'Must mention' : 'Preference'}
+                      </span>
+                      <h3 className="mt-2 text-[15px] font-semibold">{trap.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">{trap.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted">No hidden requirements found in this post.</p>
+              )}
+            </section>
+
+            <div style={stagger(4)} className="grid animate-rise gap-6 lg:grid-cols-2">
+              <section className="card">
+                <h2 className="text-xl font-bold tracking-tight">Scope and milestones</h2>
+                <dl className="mt-4 space-y-4">
+                  {analysis.scopeBuckets?.map((item, idx) => (
+                    <div key={idx}>
+                      <dt className="text-[15px] font-semibold">{item.name}</dt>
+                      <dd className="mt-0.5 text-sm leading-relaxed text-muted">{item.desc}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              <section className="card">
+                <h2 className="text-xl font-bold tracking-tight">Suggested tools</h2>
+                <dl className="mt-4 space-y-4">
+                  {analysis.recommendedStack?.map((item, idx) => (
+                    <div key={idx}>
+                      <dt className="text-[15px] font-semibold">{item.component}</dt>
+                      <dd className="mt-0.5 text-sm leading-relaxed text-muted">{item.choice}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
+
+            <section style={stagger(6)} className="card animate-rise">
+              <h2 className="text-xl font-bold tracking-tight">Screening questions</h2>
+              {analysis.detectedQuestions?.length ? (
+                <ol className="mt-4 space-y-3">
+                  {analysis.detectedQuestions.map((q, idx) => (
+                    <li key={idx} className="flex gap-3 text-[15px] leading-relaxed">
+                      <span className="w-5 shrink-0 font-semibold tabular-nums text-muted">{idx + 1}.</span>
+                      <span>{withoutNumber(q)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-2 text-sm text-muted">This post has none, so your proposal will be just the cover letter.</p>
+              )}
+
+              <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-line pt-5 sm:flex-row sm:items-center">
+                <p className="text-sm text-muted">
+                  {isGenerating ? 'Writing from your portfolio...' : 'Next: a cover letter and an answer to each question.'}
+                </p>
+                <button onClick={onProceedToProposal} disabled={isGenerating} className="btn btn-primary group w-full sm:w-auto">
+                  {isGenerating && <span className="spinner" />}
+                  {isGenerating ? 'Writing proposal...' : 'Write my proposal'}
+                  {!isGenerating && <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-settle group-hover:translate-x-1" />}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

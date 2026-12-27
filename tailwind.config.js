@@ -4,67 +4,33 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        apple: {
-          bg: '#000000',
-          surface: '#0a0a0c',
-          card: '#141416',
-          cardHover: '#1c1c1f',
-          border: 'rgba(255, 255, 255, 0.08)',
-          borderHover: 'rgba(255, 255, 255, 0.16)',
-          blue: '#2997ff',
-          blueHover: '#147ce5',
-          indigo: '#5e5ce6',
-          purple: '#bf5af2',
-          emerald: '#30d158',
-          amber: '#ffd60a',
-          rose: '#ff453a',
-          textPrimary: '#f5f5f7',
-          textSecondary: '#a1a1a6',
-          textTertiary: '#6e6e73',
-          textQuaternary: '#48484a',
-        }
+        ink: '#14171f',
+        muted: '#565e6c',
+        line: { DEFAULT: '#e4e7ec', strong: '#c3c9d4' },
+        surface: '#f5f6f8',
+        accent: { DEFAULT: '#2a4bf2', dark: '#1d38c9', soft: '#edf0ff' },
+        good: { DEFAULT: '#0a7340', soft: '#e7f6ee' },
+        warn: { DEFAULT: '#8a5600', soft: '#fff4dc' },
+        bad: { DEFAULT: '#bb2920', soft: '#fdeeec' }
       },
       fontFamily: {
-        sans: [
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"SF Pro Display"',
-          '"SF Pro Text"',
-          '"Plus Jakarta Sans"',
-          'system-ui',
-          'sans-serif'
-        ],
-        mono: [
-          '"SF Mono"',
-          'ui-monospace',
-          '"JetBrains Mono"',
-          'Menlo',
-          'Monaco',
-          'monospace'
-        ]
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
       },
-      boxShadow: {
-        'apple-card': '0 0 0 1px rgba(255, 255, 255, 0.06), 0 20px 40px -15px rgba(0, 0, 0, 0.7)',
-        'apple-glow': '0 0 50px -10px rgba(41, 151, 255, 0.15)',
-        'apple-button': '0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+      transitionTimingFunction: {
+        settle: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
       },
       animation: {
-        'fade-in': 'fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'slide-up': 'slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        rise: 'rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both',
+        pop: 'pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both',
+        grow: 'grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both'
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0', transform: 'translateY(6px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        slideUp: {
-          '0%': { opacity: '0', transform: 'translate(-50%, 16px) scale(0.96)' },
-          '100%': { opacity: '1', transform: 'translate(-50%, 0) scale(1)' },
-        }
+        rise: { from: { opacity: '0', transform: 'translateY(12px)' } },
+        pop: { from: { opacity: '0', transform: 'scale(0.6)' } },
+        grow: { from: { transform: 'scaleX(0)' } }
       }
     },
   },

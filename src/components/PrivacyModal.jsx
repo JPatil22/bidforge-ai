@@ -1,5 +1,4 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
 import Modal from './Modal';
 
 // Keep this in step with what the app really does with people's data
@@ -12,12 +11,12 @@ const SECTIONS = [
 
 export default function PrivacyModal({ onClose }) {
   return (
-    <Modal title="Privacy" subtitle="What happens to what you enter" icon={Shield} onClose={onClose}>
+    <Modal title="Privacy" subtitle="What happens to what you enter" onClose={onClose}>
       <div className="space-y-4">
         {SECTIONS.map(([heading, text]) => (
           <div key={heading} className="space-y-1">
-            <h3 className="text-xs font-semibold">{heading}</h3>
-            <p className="text-xs text-[#a1a1a6] leading-relaxed">{text}</p>
+            <h3 className="text-sm font-semibold">{heading}</h3>
+            <p className="text-sm leading-relaxed text-muted">{text}</p>
           </div>
         ))}
       </div>

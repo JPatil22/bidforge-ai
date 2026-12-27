@@ -1,47 +1,58 @@
-import React, { useId, useLayoutEffect, useRef } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { prefersReducedMotion } from '../services/motion';
+
+const CLOSE_MS = 160;
 
 // The browser's own <dialog> keeps focus inside, dims the page and closes on Esc.
-// Render it only while it should be open.
-export default function Modal({ title, subtitle, icon: Icon, onClose, children }) {
+// Render it only while it should be open. Children can be a function, which is given
+// a close() that plays the closing animation.
+export default function Modal({ title, subtitle, onClose, children }) {
   const ref = useRef(null);
+  const timer = useRef(null);
+  const [isClosing, setIsClosing] = useState(false);
   const titleId = useId();
 
   // A layout effect cleans up before the dialog leaves the page, which returning focus needs
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
-    return () => dialog.close(); // gives focus back to the button that opened it
+    return () => {
+      clearTimeout(timer.current);
+      dialog.close(); // gives focus back to the button that opened it
+    };
   }, []);
+
+  const close = () => {
+    if (prefersReducedMotion()) return onClose();
+    setIsClosing(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(onClose, CLOSE_MS);
+  };
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-transparent text-[#f5f5f7] backdrop:bg-black/80 backdrop:backdrop-blur-xl"
+      data-closing={isClosing || undefined}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      className="modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-ink shadow-[0_24px_64px_-16px_rgba(20,23,31,0.35)]"
     >
-      <div className="apple-glass-card rounded-3xl p-6 shadow-2xl relative border border-white/15">
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-4 right-4 text-[#86868b] hover:text-white transition-colors p-1.5"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        <div className="flex items-center space-x-3 mb-6 pb-2 pr-8 border-b border-white/[0.08]">
-          <div className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/[0.1] flex items-center justify-center shrink-0">
-            <Icon className="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <h2 id={titleId} className="text-sm font-semibold tracking-tight">{title}</h2>
-            {subtitle && <p className="text-[11px] text-[#86868b]">{subtitle}</p>}
-          </div>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 id={titleId} className="text-lg font-bold tracking-tight">{title}</h2>
+          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
-
-        {children}
+        <button
+          onClick={close}
+          aria-label="Close"
+          className="-mr-2 -mt-1 rounded-lg p-2 text-muted transition-colors hover:bg-surface hover:text-ink"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
+
+      {typeof children === 'function' ? children(close) : children}
     </dialog>
   );
 }

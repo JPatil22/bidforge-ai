@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import PortfolioVault from './components/PortfolioVault';
@@ -13,6 +13,15 @@ import { confirmSkill } from './services/fit';
 import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, isValidPortfolio, startingPortfolio } from './services/portfolio';
 import { readStored, writeStored } from './services/storage';
 
+function Notice({ title, action, onAction, children }) {
+  return (
+    <div className="mx-auto mt-6 flex max-w-4xl animate-rise flex-col justify-between gap-3 rounded-xl bg-warn-soft px-4 py-3 text-sm leading-relaxed sm:flex-row sm:items-center">
+      <p><strong className="font-semibold text-warn">{title}</strong> {children}</p>
+      <button onClick={onAction} className="btn btn-sm btn-quiet shrink-0 self-start sm:self-auto">{action}</button>
+    </div>
+  );
+}
+
 export default function App() {
   // Current High-Level View: 'landing' or 'app'
   const [currentView, setCurrentView] = useState('landing');
@@ -22,7 +31,7 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
 
-  // Floating Toast state (Apple Dynamic Island style)
+  // Floating toast state
   const [toast, setToast] = useState({ message: '', type: 'success' });
 
   const toastTimer = useRef(null);
@@ -78,6 +87,11 @@ export default function App() {
     return detected && unset ? { ...settings, provider: detected } : settings;
   };
 
+  // Each screen starts at its top
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0); // in braces: newer browsers return a promise, which React would take for a cleanup
+  }, [currentView, activeTab]);
+
   // Save changes
   useEffect(() => writeStored('bidforge_portfolio', portfolio), [portfolio]);
   useEffect(() => writeStored('bidforge_draft', { jobText, analysis, proposal }), [jobText, analysis, proposal]);
@@ -118,7 +132,6 @@ export default function App() {
       const data = await generateFullProposal(jobText, portfolio, jobAnalysis, active);
       setProposal({ jobText, data, edited: false, demo });
       setActiveTab('proposal');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       triggerToast('Proposal and question answers generated!', 'success');
     } catch (err) {
       triggerToast(err.message || 'Proposal generation failed', 'error');
@@ -146,7 +159,6 @@ export default function App() {
   const handleLaunchApp = (tab = 'job') => {
     setActiveTab(tab);
     setCurrentView('app');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectSampleJob = (jobId) => {
@@ -157,71 +169,43 @@ export default function App() {
     }
   };
 
-  return (
-    <div className="min-h-screen overflow-x-clip bg-black text-[#f5f5f7] flex flex-col font-sans selection:bg-white selection:text-black">
-      {/* Dynamic Island Floating Notification */}
-      <Toast
-        message={toast.message}
-        type={toast.type}
-        onClose={() => setToast({ message: '', type: 'success' })}
-      />
+  const closeToast = () => setToast({ message: '', type: 'success' });
 
-      {/* Apple-style Navigation */}
+  return (
+    <div className="flex min-h-screen flex-col overflow-x-clip">
+      <Toast message={toast.message} type={toast.type} onClose={closeToast} />
+
       <Navbar
         currentView={currentView}
         setCurrentView={setCurrentView}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        onLaunchApp={handleLaunchApp}
         onOpenSettings={() => setIsSettingsOpen(true)}
         provider={settings.provider}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
         {currentView === 'landing' ? (
-          <LandingPage
-            onLaunchApp={handleLaunchApp}
-            onSelectSampleJob={handleSelectSampleJob}
-          />
+          <LandingPage onLaunchApp={handleLaunchApp} onSelectSampleJob={handleSelectSampleJob} />
         ) : (
           <>
             {settings.provider === 'builtin' && (
-              <div className="max-w-4xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span>
-                  <span className="font-semibold text-apple-amber">Demo mode.</span>{' '}
-                  Results are canned and written for the sample law-firm job, whatever you paste. Pick an AI provider to analyze real jobs.
-                </span>
-                <button
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="shrink-0 px-3 py-1 rounded-full bg-white text-black font-semibold hover:bg-[#e5e5e7] transition-all"
-                >
-                  Choose AI provider
-                </button>
-              </div>
+              <Notice title="Demo mode." action="Choose AI provider" onAction={() => setIsSettingsOpen(true)}>
+                Results are canned and written for the sample law-firm job, whatever you paste. Pick an AI provider to analyze real jobs.
+              </Notice>
             )}
 
-            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && (hasSampleProof(portfolio) || isEmptyPortfolio(portfolio)) && (
-              <div className="max-w-4xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span>
-                  {isEmptyPortfolio(portfolio) ? (
-                    <>
-                      <span className="font-semibold text-apple-amber">No portfolio yet.</span>{' '}
-                      Add your website, resume or Upwork profile, so your skills match and proposals use your real work.
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-semibold text-apple-amber">Sample portfolio.</span>{' '}
-                      Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
-                    </>
-                  )}
-                </span>
-                <button
-                  onClick={() => setActiveTab('portfolio')}
-                  className="shrink-0 px-3 py-1 rounded-full bg-white text-black font-semibold hover:bg-[#e5e5e7] transition-all"
-                >
-                  Add my portfolio
-                </button>
-              </div>
+            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && isEmptyPortfolio(portfolio) && (
+              <Notice title="No portfolio yet." action="Add my portfolio" onAction={() => setActiveTab('portfolio')}>
+                Add your website, resume or Upwork profile, so your skills match and proposals use your real work.
+              </Notice>
+            )}
+
+            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && hasSampleProof(portfolio) && (
+              <Notice title="Sample portfolio." action="Add my portfolio" onAction={() => setActiveTab('portfolio')}>
+                Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
+              </Notice>
             )}
 
             {activeTab === 'job' && (
@@ -248,6 +232,7 @@ export default function App() {
                 isGenerating={isGenerating}
                 onEdit={handleEditProposal}
                 onRegenerate={handleGenerateProposal}
+                onOpenJob={() => setActiveTab('job')}
                 onTriggerToast={triggerToast}
               />
             )}
@@ -264,36 +249,23 @@ export default function App() {
         )}
       </main>
 
-      {/* Apple Minimalist Footer */}
-      <footer className="border-t border-white/[0.06] bg-black py-8 text-center text-xs text-[#86868b]">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center space-x-2">
-            <span className="font-semibold text-[#a1a1a6]">BidForge</span>
-            <span>— Precision Upwork Proposal Engine</span>
-          </div>
-          <div className="flex items-center space-x-3 text-[11px] text-[#86868b]">
-            <button onClick={() => setCurrentView('landing')} className="min-h-6 hover:text-white transition-colors">
-              Overview
-            </button>
-            <span>•</span>
-            <button onClick={() => handleLaunchApp('job')} className="min-h-6 hover:text-white transition-colors">
-              Job Scanner
-            </button>
-            <span>•</span>
-            <button onClick={() => handleLaunchApp('portfolio')} className="min-h-6 hover:text-white transition-colors">
-              Portfolio Vault
-            </button>
-            <span>•</span>
-            <button onClick={() => setIsPrivacyOpen(true)} className="min-h-6 hover:text-white transition-colors">
-              Privacy
-            </button>
+      <footer className="border-t border-line py-8 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6">
+          <span className="font-bold text-ink">BidForge</span>
+          <div className="flex items-center gap-6">
+            {[
+              ['Job scanner', () => handleLaunchApp('job')],
+              ['Portfolio', () => handleLaunchApp('portfolio')],
+              ['Privacy', () => setIsPrivacyOpen(true)]
+            ].map(([label, onClick]) => (
+              <button key={label} onClick={onClick} className="min-h-6 transition-colors hover:text-ink">{label}</button>
+            ))}
           </div>
         </div>
       </footer>
 
       {isPrivacyOpen && <PrivacyModal onClose={() => setIsPrivacyOpen(false)} />}
 
-      {/* Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}

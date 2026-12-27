@@ -4,63 +4,186 @@
 
 @layer base {
   html {
-    background-color: #000000;
-    color: #f5f5f7;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #000000;
-    color: #f5f5f7;
+    @apply bg-white font-sans text-ink;
     overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.accent.DEFAULT');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.accent.DEFAULT');
+    color: white;
   }
 }
 
-/* Apple-style frosted glass utilities */
-.apple-glass {
-  background: rgba(18, 18, 20, 0.72);
-  backdrop-filter: blur(25px) saturate(190%);
-  -webkit-backdrop-filter: blur(25px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white p-5 sm:p-6;
+  }
+
+  .panel {
+    @apply rounded-xl bg-surface p-4;
+  }
+
+  /* 16px on phones, so iOS doesn't zoom in when a field is tapped */
+  .field {
+    @apply w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-base sm:text-sm leading-relaxed text-ink transition duration-200 placeholder:text-muted hover:border-muted;
+  }
+
+  .field:focus {
+    @apply border-accent outline-none ring-4 ring-accent/10;
+  }
+
+  /* Grows with its text where the browser supports it */
+  .field-grow {
+    field-sizing: content;
+    min-height: 8rem;
+  }
+
+  /* Browsers add their own space before a dropdown's text */
+  select.field {
+    padding-left: 0.625rem;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[13px] font-medium text-muted;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-semibold transition duration-200 ease-settle active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-dark;
+  }
+
+  .btn-quiet {
+    @apply border border-line bg-white text-ink hover:border-line-strong hover:bg-surface;
+  }
+
+  .btn-sm {
+    @apply gap-1.5 rounded-lg px-3 py-1.5 text-[13px];
+  }
+
+  .tag {
+    @apply inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold;
+  }
+
+  .text-link {
+    @apply min-h-6 text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink;
+  }
+
+  .spinner {
+    @apply h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent;
+  }
 }
 
-.apple-glass-card {
-  background: linear-gradient(180deg, rgba(26, 26, 30, 0.65) 0%, rgba(14, 14, 16, 0.75) 100%);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+/* Sections that fade up the first time they scroll into view */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.apple-glass-subtle {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+.reveal.is-shown {
+  opacity: 1;
+  transform: none;
 }
 
-.apple-glow-blue {
-  box-shadow: 0 0 60px -15px rgba(41, 151, 255, 0.25);
+/* A highlighter stroke drawn across the text */
+.sweep {
+  color: inherit;
+  background: linear-gradient(#d3dbff, #d3dbff) no-repeat 0 0 / 100% 100%;
+  border-radius: 3px;
+  padding: 1px 2px;
+  animation: sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 
-.apple-glow-purple {
-  box-shadow: 0 0 60px -15px rgba(191, 90, 242, 0.2);
+@keyframes sweep {
+  from { background-size: 0% 100%; }
 }
 
-/* Hairline scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Placeholder bars shown while the AI is working */
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceef2 25%, #f8f9fb 50%, #eceef2 75%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 9999px;
+
+/* Opens and closes by animating its height */
+.expander {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+
+.expander.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.expander > div {
+  overflow: hidden;
+}
+
+.modal {
+  animation: modal-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.modal::backdrop {
+  background: rgb(20 23 31 / 0.4);
+  animation: fade-in 0.2s ease-out both;
+}
+
+/* Closing time must match CLOSE_MS in Modal.jsx */
+.modal[data-closing] {
+  animation: modal-out 0.16s ease-in both;
+}
+
+.modal[data-closing]::backdrop {
+  animation: fade-out 0.16s ease-in both;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+}
+
+@keyframes modal-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }

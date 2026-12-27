@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { confirmSkill, scoreFit } from '../src/services/fit.js';
 import { DEFAULT_PORTFOLIO } from '../src/services/mockData.js';
 import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, mergeImport, startingPortfolio } from '../src/services/portfolio.js';
-import { countPlaceholders, jobTitle } from '../src/services/proposal.js';
+import { countPlaceholders, jobTitle, withoutNumber } from '../src/services/proposal.js';
 import { readStored } from '../src/services/storage.js';
 
 const skill = (name, importance, status) => ({ skill: name, importance, status, evidence: '' });
@@ -58,6 +58,12 @@ test('placeholders are counted across the letter and answers', () => {
     coverLetter: 'Hi [ADD A REAL EXAMPLE: a store] there',
     questionAnswers: [{ answer: '[ADD LINK]\n[ADD A REAL EXAMPLE: x]' }, { answer: 'array[0]' }]
   }), 3);
+});
+
+test('a question loses its own number, but not a number it starts with', () => {
+  for (const q of ['1. Why you?', ' 2) Why you?', 'Q3: Why you?', 'Question 4. Why you?', 'Why you?']) assert.equal(withoutNumber(q), 'Why you?');
+  assert.equal(withoutNumber('3 examples of stores?'), '3 examples of stores?');
+  assert.equal(withoutNumber('2.5 years enough?'), '2.5 years enough?');
 });
 
 test('job title uses the first real line', () => {

@@ -1,14 +1,6 @@
 import React from 'react';
-import { 
-  Zap, 
-  ShieldCheck, 
-  FileText, 
-  SlidersHorizontal, 
-  Sparkles,
-  Layers,
-  ArrowRight,
-  Home
-} from 'lucide-react';
+import { ArrowRight, Settings, Zap } from 'lucide-react';
+import Segmented from './Segmented';
 
 const PROVIDER_LABELS = {
   builtin: 'Demo mode',
@@ -17,141 +9,55 @@ const PROVIDER_LABELS = {
   gemini: 'Gemini'
 };
 
-export default function Navbar({ 
-  currentView, 
-  setCurrentView, 
-  activeTab, 
-  setActiveTab, 
-  onOpenSettings, 
-  provider 
-}) {
+const TABS = [
+  { value: 'job', label: <>Job<span className="hidden sm:inline"> scanner</span></> },
+  { value: 'proposal', label: 'Proposal' },
+  { value: 'portfolio', label: 'Portfolio' }
+];
+
+export default function Navbar({ currentView, setCurrentView, activeTab, setActiveTab, onLaunchApp, onOpenSettings, provider }) {
+  const isApp = currentView === 'app';
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.07] bg-black/75 backdrop-blur-2xl transition-all">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-        
-        {/* Brand / Logo */}
-        <button
-          onClick={() => setCurrentView('landing')}
-          className="flex items-center space-x-2.5 text-left group"
-        >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-b from-white/15 to-white/5 border border-white/15 flex items-center justify-center shadow-inner group-hover:border-white/30 transition-all">
-            <Zap className="w-4 h-4 text-white fill-white/80" />
-          </div>
-          <div className={`items-center space-x-2 ${currentView === 'app' ? 'hidden lg:flex' : 'flex'}`}>
-            <span className="font-semibold text-sm tracking-tight text-[#f5f5f7]">
-              BidForge
-            </span>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <button onClick={() => setCurrentView('landing')} aria-label="BidForge home" className="group flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent transition-transform duration-300 ease-settle group-hover:-rotate-6 group-hover:scale-105">
+            <Zap className="h-4 w-4 fill-white text-white" />
+          </span>
+          <span className={`text-base font-bold tracking-tight ${isApp ? 'hidden md:inline' : ''}`}>BidForge</span>
         </button>
 
-        {/* Dynamic Center Navigation */}
-        {currentView === 'app' ? (
-          /* Inside the Workspace: Apple Segmented Pill Switcher */
-          <nav className="flex items-center p-1 rounded-full bg-[#18181b]/80 border border-white/[0.08] shadow-inner">
-            <button
-              onClick={() => setActiveTab('job')}
-              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
-                activeTab === 'job'
-                  ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
-                  : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
-              }`}
-            >
-              <Zap className="hidden sm:block w-3.5 h-3.5" />
-              <span>Job<span className="hidden sm:inline"> Scanner</span></span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('proposal')}
-              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
-                activeTab === 'proposal'
-                  ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
-                  : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
-              }`}
-            >
-              <FileText className="hidden sm:block w-3.5 h-3.5" />
-              <span>Proposal<span className="hidden sm:inline"> & Q&A</span></span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('portfolio')}
-              className={`px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap text-xs font-medium tracking-tight transition-all duration-200 flex items-center space-x-1.5 ${
-                activeTab === 'portfolio'
-                  ? 'bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)] font-semibold'
-                  : 'text-[#a1a1a6] hover:text-[#f5f5f7]'
-              }`}
-            >
-              <ShieldCheck className="hidden sm:block w-3.5 h-3.5" />
-              <span>Portfolio<span className="hidden sm:inline"> Vault</span></span>
-            </button>
+        {isApp ? (
+          <nav aria-label="Studio">
+            <Segmented label="Studio screens" options={TABS} value={activeTab} onChange={setActiveTab} />
           </nav>
         ) : (
-          /* On Landing Page: Marketing Links */
-          <nav className="hidden md:flex items-center space-x-6 text-xs text-[#86868b] font-medium tracking-tight">
-            <button
-              onClick={() => setCurrentView('landing')}
-              className="hover:text-white transition-colors"
-            >
-              Overview
-            </button>
-            <button
-              onClick={() => {
-                setCurrentView('app');
-                setActiveTab('job');
-              }}
-              className="hover:text-white transition-colors"
-            >
-              Trap Detector
-            </button>
-            <button
-              onClick={() => {
-                setCurrentView('app');
-                setActiveTab('portfolio');
-              }}
-              className="hover:text-white transition-colors"
-            >
-              Portfolio Vault
-            </button>
+          <nav aria-label="Main" className="hidden items-center gap-7 text-sm font-medium text-muted md:flex">
+            <button onClick={() => onLaunchApp('job')} className="transition-colors hover:text-ink">Job scanner</button>
+            <button onClick={() => onLaunchApp('portfolio')} className="transition-colors hover:text-ink">Portfolio</button>
           </nav>
         )}
 
-        {/* Right Action: Launch Studio / Settings */}
-        <div className="flex items-center space-x-2">
-          {currentView === 'landing' ? (
-            <button
-              onClick={() => setCurrentView('app')}
-              className="px-4 py-1.5 rounded-full bg-white hover:bg-[#e5e5e7] text-black text-xs font-semibold tracking-tight transition-all shadow-[0_2px_10px_rgba(255,255,255,0.2)] flex items-center space-x-1.5 active:scale-[0.98]"
-            >
-              <span>Open Studio</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={() => setCurrentView('landing')}
-                className="hidden md:inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-[11px] text-[#86868b] hover:text-[#f5f5f7] transition-all"
-                title="Return to Landing Page"
-              >
-                <Home className="w-3 h-3" />
-                <span>Overview</span>
-              </button>
-
-              <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-[11px] text-[#86868b]">
-                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${!provider || provider === 'builtin' ? 'bg-apple-amber' : 'bg-apple-emerald'}`} />
-                <span>{PROVIDER_LABELS[provider] || PROVIDER_LABELS.builtin}</span>
-              </div>
-
-              <button
-                onClick={onOpenSettings}
-                className="p-1.5 rounded-full text-[#86868b] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all"
-                title="Configure AI Models & Engine"
-                aria-label="Settings"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-              </button>
-            </>
-          )}
-        </div>
-
+        {isApp ? (
+          <button
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            title="Choose the AI provider and tone"
+            className="group flex items-center gap-2 rounded-lg p-2 text-[13px] font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
+          >
+            <span className="hidden items-center gap-2 sm:flex">
+              <span className={`h-2 w-2 rounded-full transition-colors ${!provider || provider === 'builtin' ? 'bg-[#e0a100]' : 'bg-[#19a866]'}`} />
+              {PROVIDER_LABELS[provider] || PROVIDER_LABELS.builtin}
+            </span>
+            <Settings className="h-[18px] w-[18px] transition-transform duration-500 ease-settle group-hover:rotate-90" />
+          </button>
+        ) : (
+          <button onClick={() => onLaunchApp('job')} className="btn btn-primary group px-4 py-2">
+            Open the studio
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
+          </button>
+        )}
       </div>
     </header>
   );

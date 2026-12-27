@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
-import {
-  Globe,
-  Sparkles,
-  Plus,
-  Trash2,
-  AlertTriangle,
-  Briefcase,
-  Layers,
-  RefreshCw,
-  FileX
-} from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
+import Segmented from './Segmented';
+import { stagger } from '../services/motion';
 import { importPortfolio } from '../services/api';
 import { DEFAULT_PORTFOLIO } from '../services/mockData';
 import { EMPTY_PORTFOLIO, addSkills, hasSampleProof, isSamplePortfolio, mergeImport } from '../services/portfolio';
+
+const IMPORT_MODES = [
+  { value: 'url', label: 'Website' },
+  { value: 'text', label: 'Paste text' }
+];
+
+const PROJECT_FIELDS = [
+  { field: 'title', label: 'Project name', placeholder: 'What you built' },
+  { field: 'client', label: 'Client or industry', placeholder: 'Who it was for' },
+  { field: 'description', label: 'What you did', placeholder: 'What the problem was and how you solved it', isLong: true },
+  { field: 'metrics', label: 'Result', placeholder: 'A real result, e.g. checkout errors down 40%', isWide: true }
+];
 
 export default function PortfolioVault({ portfolio, setPortfolio, getSettings, onTriggerToast }) {
   // The sample's address is made up, so don't offer it for import
@@ -113,291 +117,166 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10 pb-20 animate-fade-in">
-      {/* Hero Intro */}
-      <div className="text-center pt-4 pb-2 space-y-3">
-        <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-[#a1a1a6] tracking-tight">
-          <Sparkles className="w-3 h-3 text-apple-blue" />
-          <span>The Grounded Proof Engine</span>
+    <div className="mx-auto max-w-4xl space-y-6 pb-20 pt-6 sm:pt-8">
+      <div className="flex animate-rise flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your portfolio</h1>
+          <p className="mt-2 max-w-[56ch] text-base leading-relaxed text-muted">
+            Proposals are written from what you list here, so keep it true and up to date.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f5f5f7]">
-          Your Portfolio Vault.
-        </h1>
-        <p className="text-sm text-[#86868b] max-w-xl mx-auto font-normal leading-relaxed">
-          Clients discard generic ChatGPT bids. BidForge writes from the case studies, skills and
-          results you list here, so keep them true and up to date.
-        </p>
+        <div className="flex shrink-0 gap-2">
+          <button onClick={handleStartBlank} className="btn btn-sm btn-quiet">Start blank</button>
+          <button onClick={handleLoadDemo} className="btn btn-sm btn-quiet">Load a sample</button>
+        </div>
+      </div>
 
-        {hasSampleProof(portfolio) && (
-          <p className="text-xs text-apple-amber max-w-xl mx-auto">
-            This still has made-up sample details. Import your own below, or start blank.
+      {hasSampleProof(portfolio) && (
+        <p className="animate-rise rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">
+          This still has made-up sample details. Import your own below, or start blank.
+        </p>
+      )}
+
+      <section style={stagger(1)} className="card animate-rise">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight">Import your work</h2>
+          <Segmented label="Import from" options={IMPORT_MODES} value={importMode} onChange={setImportMode} />
+        </div>
+
+        <div className={`flex flex-col gap-3 ${importMode === 'url' ? 'sm:flex-row' : ''}`}>
+          {importMode === 'url' ? (
+            <input
+              type="text"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              aria-label="Portfolio website address"
+              placeholder="https://yourname.dev or https://github.com/yourname"
+              className="field"
+            />
+          ) : (
+            <textarea
+              rows={7}
+              value={pastedText}
+              onChange={(e) => setPastedText(e.target.value)}
+              aria-label="Resume or profile text"
+              placeholder="Paste your resume, Upwork profile or project notes..."
+              className="field animate-rise"
+            />
+          )}
+          <button onClick={handleImport} disabled={isScraping || !importValue} className="btn btn-primary shrink-0 sm:self-end">
+            {isScraping && <span className="spinner" />}
+            {isScraping ? 'Importing...' : 'Import'}
+          </button>
+        </div>
+      </section>
+
+      <section style={stagger(2)} className="card animate-rise space-y-5">
+        <h2 className="text-xl font-bold tracking-tight">About you</h2>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="portfolio-name" className="field-label">Name or business</label>
+            <input id="portfolio-name" type="text" value={portfolio.name} onChange={(e) => setPortfolio(p => ({ ...p, name: e.target.value }))} className="field" />
+          </div>
+          <div>
+            <label htmlFor="portfolio-title" className="field-label">What you do</label>
+            <input id="portfolio-title" type="text" value={portfolio.title} onChange={(e) => setPortfolio(p => ({ ...p, title: e.target.value }))} className="field" />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="portfolio-bio" className="field-label">Bio</label>
+          <textarea id="portfolio-bio" rows={3} value={portfolio.bio} onChange={(e) => setPortfolio(p => ({ ...p, bio: e.target.value }))} className="field" />
+        </div>
+        <div>
+          <label htmlFor="portfolio-skills" className="field-label">Skills and tools</label>
+          {portfolio.techStack.length > 0 && (
+            <ul className="mb-3 flex flex-wrap gap-2">
+              {portfolio.techStack.map(tag => (
+                <li key={tag} className="inline-flex animate-pop items-center rounded-lg bg-surface pl-3 text-sm font-medium">
+                  {tag}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${tag}`}
+                    onClick={() => handleRemoveTag(tag)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:text-bad"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <input
+            id="portfolio-skills"
+            type="text"
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+            onKeyDown={handleAddTag}
+            placeholder="Add a skill and press Enter. Use commas for several."
+            className="field"
+          />
+        </div>
+      </section>
+
+      <section style={stagger(3)} className="card animate-rise">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight">Projects</h2>
+          <button onClick={handleAddProject} className="btn btn-sm btn-quiet">
+            <Plus className="h-3.5 w-3.5" />
+            Add project
+          </button>
+        </div>
+
+        {portfolio.projects.length === 0 && (
+          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted">
+            Real projects with real results make the strongest proposals. Import them above or add one by hand.
           </p>
         )}
 
-        <div className="pt-2 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={handleStartBlank}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#f5f5f7] border border-white/[0.1] transition-all"
-          >
-            <FileX className="w-3 h-3 text-apple-blue" />
-            <span>Start Blank</span>
-          </button>
-          <button
-            onClick={handleLoadDemo}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#f5f5f7] border border-white/[0.1] transition-all"
-          >
-            <RefreshCw className="w-3 h-3 text-apple-blue" />
-            <span>Load Sample Profile</span>
-          </button>
-        </div>
-      </div>
-
-      {/* URL Scraping Box */}
-      <div className="apple-glass-card rounded-2xl p-6 transition-all">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <Globe className="w-4 h-4 text-apple-blue" />
-            <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-              Import Your Portfolio
-            </span>
-          </div>
-          <div className="inline-flex p-1 rounded-full bg-black/40 border border-white/[0.08]">
-            {[['url', 'Website'], ['text', 'Paste text']].map(([mode, label]) => (
-              <button
-                key={mode}
-                onClick={() => setImportMode(mode)}
-                className={`px-3 py-1 rounded-full text-xs font-medium tracking-tight transition-all ${importMode === mode ? 'bg-white text-black font-semibold' : 'text-[#86868b] hover:text-[#f5f5f7]'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className={`flex flex-col gap-2.5 ${importMode === 'url' ? 'sm:flex-row' : ''}`}>
-          <div className="relative flex-1">
-            {importMode === 'url' ? (
-              <input
-                type="text"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                aria-label="Portfolio website address"
-                placeholder="e.g. https://yourname.dev or https://github.com/yourname"
-                className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none focus:border-white/25 transition-all"
-              />
-            ) : (
-              <textarea
-                rows={6}
-                value={pastedText}
-                onChange={(e) => setPastedText(e.target.value)}
-                aria-label="Resume or profile text"
-                placeholder="Paste your resume, Upwork profile or project notes..."
-                className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none focus:border-white/25 transition-all leading-relaxed"
-              />
-            )}
-          </div>
-          <button
-            onClick={handleImport}
-            disabled={isScraping || !importValue}
-            className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#e5e5e7] disabled:opacity-30 text-black text-xs font-semibold tracking-tight transition-all flex items-center justify-center space-x-1.5 shrink-0"
-          >
-            {isScraping ? (
-              <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Extracting...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Import</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Identity & Bio */}
-      <div className="apple-glass-card rounded-2xl p-6 space-y-5">
-        <div className="flex items-center space-x-2 pb-1 border-b border-white/[0.06]">
-          <Briefcase className="w-4 h-4 text-[#a1a1a6]" />
-          <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-            Identity & Value Proposition
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="portfolio-name" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Full Name / Practice</label>
-            <input
-              id="portfolio-name"
-              type="text"
-              value={portfolio.name}
-              onChange={(e) => setPortfolio(p => ({ ...p, name: e.target.value }))}
-              className="w-full bg-black/30 border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
-            />
-          </div>
-          <div>
-            <label htmlFor="portfolio-title" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Specialization Title</label>
-            <input
-              id="portfolio-title"
-              type="text"
-              value={portfolio.title}
-              onChange={(e) => setPortfolio(p => ({ ...p, title: e.target.value }))}
-              className="w-full bg-black/30 border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="portfolio-bio" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Core Philosophy & Bio</label>
-          <textarea
-            id="portfolio-bio"
-            rows={3}
-            value={portfolio.bio}
-            onChange={(e) => setPortfolio(p => ({ ...p, bio: e.target.value }))}
-            className="w-full bg-black/30 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all leading-relaxed"
-          />
-        </div>
-
-        {/* Tech Badges */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-medium text-[#86868b]">
-              Skills & Tools ({portfolio.techStack.length})
-            </span>
-            <span className="text-[10px] text-[#86868b]">Press Enter to add, commas for several</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5 p-2.5 bg-black/30 border border-white/[0.08] rounded-xl min-h-[46px] items-center">
-            {portfolio.techStack.map(tag => (
-              <span
-                key={tag}
-                className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/[0.06] text-[#e5e5e7] border border-white/[0.08] text-[11px] font-medium transition-all hover:bg-white/[0.09]"
-              >
-                <span>{tag}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${tag}`}
-                  onClick={() => handleRemoveTag(tag)}
-                  className="text-[#86868b] hover:text-white transition-colors min-w-6 min-h-6 -my-1 -mr-1.5"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-            <input
-              type="text"
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              onKeyDown={handleAddTag}
-              aria-label="Add a skill"
-              placeholder="+ Add skill..."
-              className="bg-transparent text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none min-w-[100px] px-2 py-0.5"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Production Case Studies */}
-      <div className="apple-glass-card rounded-2xl p-6 space-y-5">
-        <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">
-          <div className="flex items-center space-x-2">
-            <Layers className="w-4 h-4 text-[#a1a1a6]" />
-            <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
-              Real Production Case Studies ({portfolio.projects.length})
-            </span>
-          </div>
-          <button
-            onClick={handleAddProject}
-            className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#f5f5f7] border border-white/[0.08] flex items-center space-x-1 transition-all"
-          >
-            <Plus className="w-3 h-3" />
-            <span>Add Case Study</span>
-          </button>
-        </div>
-
-        <div className="space-y-4">
+        <div className="divide-y divide-line">
           {portfolio.projects.map((proj, idx) => (
-            <div key={idx} className="bg-black/40 border border-white/[0.06] rounded-xl p-4 space-y-3 relative group">
+            <div key={idx} className="grid animate-rise gap-4 py-5 last:pb-0 sm:grid-cols-2">
+              {PROJECT_FIELDS.map(({ field, label, placeholder, isLong, isWide }) => {
+                const Input = isLong ? 'textarea' : 'input';
+                return (
+                  <div key={field} className={isLong || isWide ? 'sm:col-span-2' : ''}>
+                    <label htmlFor={`project-${idx}-${field}`} className="field-label">{label}</label>
+                    <Input
+                      id={`project-${idx}-${field}`}
+                      {...(isLong ? { rows: 3 } : { type: 'text' })}
+                      value={proj[field]}
+                      placeholder={placeholder}
+                      onChange={(e) => handleUpdateProject(idx, field, e.target.value)}
+                      className="field"
+                    />
+                  </div>
+                );
+              })}
               <button
                 onClick={() => handleDeleteProject(idx)}
-                className="absolute top-3 right-3 text-[#86868b] hover:text-apple-rose p-1.5 transition-colors"
-                title="Remove case study"
+                aria-label={`Remove project ${proj.title || idx + 1}`}
+                className="btn btn-sm justify-self-start px-0 text-muted hover:text-bad"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove project
               </button>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pr-6">
-                <div>
-                  <label htmlFor={`project-${idx}-title`} className="block text-[10px] font-medium text-[#86868b] mb-1">Project Name</label>
-                  <input
-                    id={`project-${idx}-title`}
-                    type="text"
-                    value={proj.title}
-                    placeholder="What you built"
-                    onChange={(e) => handleUpdateProject(idx, 'title', e.target.value)}
-                    className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f7] font-medium focus:outline-none focus:border-white/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`project-${idx}-client`} className="block text-[10px] font-medium text-[#86868b] mb-1">Client Sector</label>
-                  <input
-                    id={`project-${idx}-client`}
-                    type="text"
-                    value={proj.client}
-                    placeholder="Who it was for"
-                    onChange={(e) => handleUpdateProject(idx, 'client', e.target.value)}
-                    className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#a1a1a6] focus:outline-none focus:border-white/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor={`project-${idx}-description`} className="block text-[10px] font-medium text-[#86868b] mb-1">Architecture & Implementation</label>
-                <textarea
-                  id={`project-${idx}-description`}
-                  rows={2}
-                  value={proj.description}
-                  placeholder="What the problem was and how you solved it"
-                  onChange={(e) => handleUpdateProject(idx, 'description', e.target.value)}
-                  className="w-full bg-black/40 border border-white/[0.06] rounded-lg p-2.5 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/20 leading-relaxed"
-                />
-              </div>
-
-              <div>
-                <label htmlFor={`project-${idx}-metrics`} className="block text-[10px] font-medium text-apple-emerald mb-1">Reliability Metric / Outcome</label>
-                <input
-                  id={`project-${idx}-metrics`}
-                  type="text"
-                  value={proj.metrics}
-                  placeholder="A real result, e.g. checkout errors down 40%"
-                  onChange={(e) => handleUpdateProject(idx, 'metrics', e.target.value)}
-                  className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-xs text-[#30d158] font-medium focus:outline-none focus:border-apple-emerald/40"
-                />
-              </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Incident & Debugging Log */}
-      <div className="apple-glass-card rounded-2xl p-6 space-y-3 border-amber-500/20">
-        <div className="flex items-center space-x-2 pb-1 border-b border-white/[0.06]">
-          <AlertTriangle className="w-4 h-4 text-apple-amber" />
-          <span className="text-xs font-semibold tracking-tight uppercase text-apple-amber">
-            The Production Incident & Failure Log (Screening Q3 Weapon)
-          </span>
-        </div>
-        <p className="text-xs text-[#86868b] leading-relaxed">
-          High-tier clients ask: <em>"What broke in production, and how did you find out?"</em> Having a real incident story ready proves you are a battle-tested engineer who knows how to monitor systems.
+      <section style={stagger(4)} className="card animate-rise">
+        <h2 className="text-xl font-bold tracking-tight">Something that went wrong, and how you fixed it</h2>
+        <p className="mb-4 mt-2 max-w-[62ch] text-sm leading-relaxed text-muted">
+          Good clients often ask "What broke, and how did you find out?" A true story here gives your proposal a real answer.
         </p>
         <textarea
           rows={3}
           aria-label="A real incident and how you handled it"
           value={portfolio.failureStory}
           onChange={(e) => setPortfolio(p => ({ ...p, failureStory: e.target.value }))}
-          className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] focus:outline-none focus:border-apple-amber/40 leading-relaxed"
+          className="field"
         />
-      </div>
+      </section>
     </div>
   );
 }
