@@ -101,6 +101,18 @@ test('missing proposal fields stay empty instead of being filled with canned tex
   call.mock.restore();
 });
 
+test('the proposal request names the skills the freelancer has not shown', async () => {
+  const call = geminiReplies({ coverLetter: 'Hi', laymanSummary: {}, pricingRecommendation: {} });
+  const skill = (name, status) => ({ skill: name, importance: 'required', status, evidence: '' });
+  const promptFor = async (skills) => {
+    await post('generate-proposal', { jobText: 'Fix our store', analysis: { ...analysis, skills }, provider: 'gemini' });
+    return call.mock.calls.at(-1).arguments[1].contents[0].parts[0].text;
+  };
+  assert.match(await promptFor([skill('Klaviyo', 'gap'), skill('Liquid', 'match'), skill('SEO', 'gap')]), /has not shown these: Klaviyo, SEO\./);
+  assert.doesNotMatch(await promptFor([skill('Liquid', 'match')]), /has not shown these/);
+  call.mock.restore();
+});
+
 test('unusable AI output is reported as an error', async () => {
   for (const reply of ['not json', { hello: 1 }]) {
     const call = geminiReplies(reply);
