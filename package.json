@@ -7,7 +7,7 @@
     "dev": "concurrently \"node server.js\" \"vite\"",
     "dev:frontend": "vite",
     "dev:backend": "node server.js",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/prerender.jsx --outDir dist-ssr && node scripts/prerender.js",
     "preview": "vite preview",
     "test": "node --test \"test/**/*.test.js\""
   },

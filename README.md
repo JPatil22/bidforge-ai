@@ -1,7 +1,7 @@
 # BidForge AI ⚡
-### Upwork Job Intelligence & Proposal Engineering Suite for High-Ticket Freelancers
+### Free AI cover letter generator for job applications and Upwork proposals
 
-BidForge AI is a specialized SaaS tool built for technical freelancers and boutique agencies bidding on $2,000 to $25,000+ Upwork projects.
+Paste a job post and your resume. BidForge works out whether it is a regular job or a freelance project, then writes a letter to suit it from your own experience.
 
 Instead of outputting generic ChatGPT fluff that gets instantly discarded by clients, BidForge:
 1. **Scrapes & Syncs Your Real Portfolio:** Pulls your actual tech stack, case studies, and production metrics from your website, GitHub, or portfolio link.
@@ -57,4 +57,4 @@ npm run dev
 npm test
 ```
 
-Runs offline, with AI replies faked. `POST /api` calls are limited to 40 per 10 minutes per visitor; change it with `RATE_LIMIT`.
+Runs offline, with AI replies faked. `npm run build` also writes the landing page's HTML into `dist/index.html`, so search engines can read it without running scripts. The site address appears in `index.html`, `public/robots.txt` and `public/sitemap.xml`; change all three if the domain changes. `POST /api` calls are limited to 40 per 10 minutes per visitor; change it with `RATE_LIMIT`.

@@ -1,5 +1,30 @@
 export const SAMPLE_JOBS = [
   {
+    id: 'support-lead',
+    title: 'Customer Support Team Lead at an outdoor gear shop',
+    text: `Customer Support Team Lead
+Larkspur Outdoor (online camping and hiking gear), Denver or remote in the US. Full-time, $58,000 to $66,000 a year.
+
+We sell tents, packs and boots online, and most of our customers write to us the week before a trip. When something is late or missing, they need a person who will sort it out, not a policy. You'll lead a team of six and answer tickets alongside them.
+
+What you'll do:
+- Run the daily support queue across email, chat and phone in Zendesk
+- Coach six agents, and take over the calls that have gone badly
+- Work with the warehouse on late and missing orders
+- Tell us every month what customers keep complaining about, and what we should fix
+
+What we're looking for:
+- 2+ years leading or training people in a support team
+- Zendesk or a similar help desk
+- Clear, friendly writing
+- Able to work one Saturday a month
+- Experience with an online shop is a plus
+
+We are not looking for someone who reads from a script.
+
+To apply, send a resume and a cover letter. In the letter, tell us about a time you turned an unhappy customer around. We don't read applications that leave this out.`
+  },
+  {
     id: 'law-firm-ca',
     title: 'California Law Firm Operational AI System (Intake, Deadlines & Communications)',
     budget: '$10k - $25k Fixed Price',

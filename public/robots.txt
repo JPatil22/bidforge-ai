@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://bidforge-ai-beta.vercel.app/sitemap.xml

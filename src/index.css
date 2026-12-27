@@ -187,3 +187,29 @@
     transition-delay: 0ms !important;
   }
 }
+
+/* Delays for the landing page. They are classes because its HTML is built ahead of time,
+   and the site's security policy blocks style attributes in HTML. */
+.wait-60 { animation-delay: 60ms; transition-delay: 60ms; }
+.wait-120 { animation-delay: 120ms; transition-delay: 120ms; }
+.wait-240 { animation-delay: 240ms; transition-delay: 240ms; }
+.wait-600 { animation-delay: 600ms; transition-delay: 600ms; }
+.wait-1000 { animation-delay: 1000ms; transition-delay: 1000ms; }
+.wait-1600 { animation-delay: 1600ms; transition-delay: 1600ms; }
+.wait-2000 { animation-delay: 2000ms; transition-delay: 2000ms; }
+.wait-2600 { animation-delay: 2600ms; transition-delay: 2600ms; }
+.wait-3000 { animation-delay: 3000ms; transition-delay: 3000ms; }
+.wait-4000 { animation-delay: 4000ms; transition-delay: 4000ms; }
+
+/* Without scripts nothing would bring these sections into view */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .expander {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}

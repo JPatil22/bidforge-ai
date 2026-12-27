@@ -52,7 +52,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
                   className="field"
                 />
                 <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                  Saved in this browser. When you analyze or write, the key, job post and portfolio go to the BidForge server, which passes them to the provider you picked.
+                  Saved in this browser. When you analyze or write, the key, job post and your experience go to the BidForge server, which passes them to the provider you picked.
                 </p>
               </div>
             )}

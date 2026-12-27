@@ -10,13 +10,14 @@ const UPWORK_LETTER_LIMIT = 5000;
 const SUMMARY_TABS = [
   { value: 'overview', label: 'The plan' },
   { value: 'strategy', label: 'Why it wins' },
-  { value: 'interview', label: 'Call prep' }
+  { value: 'interview', label: 'Interview prep' }
 ];
 
 export default function ProposalStudio({
   proposal,
   proposalJob,
   isCurrentJob,
+  isForUpwork,
   isGenerating,
   onEdit,
   onRegenerate,
@@ -51,15 +52,16 @@ export default function ProposalStudio({
     answers.forEach((item, idx) => {
       full += `=== QUESTION ${idx + 1}: ${item.question} ===\n${item.answer}\n\n`;
     });
-    handleCopy(full, 'full', 'Complete Proposal');
+    handleCopy(full, 'full', 'letter and answers');
   };
 
   const handleDownloadMarkdown = () => {
-    let md = `# Upwork Proposal & Screening Answers\n\n`;
+    let md = '';
     if (proposal?.laymanSummary) {
       md += `## Plain English Summary\n${proposal.laymanSummary.pitchInOneSentence}\n\n`;
     }
-    md += `## Cover Letter\n\n${coverLetterText}\n\n---\n\n## Screening Questions\n\n`;
+    md += `## Cover Letter\n\n${coverLetterText}\n\n`;
+    if (answers.length) md += `---\n\n## Questions\n\n`;
     answers.forEach((item, idx) => {
       md += `### Q${idx + 1}: ${item.question}\n\n${item.answer}\n\n`;
     });
@@ -68,10 +70,10 @@ export default function ProposalStudio({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Upwork_Proposal_${new Date().toISOString().slice(0, 10)}.md`;
+    link.download = `Cover_Letter_${new Date().toISOString().slice(0, 10)}.md`;
     link.click();
     URL.revokeObjectURL(url);
-    onTriggerToast('Downloaded proposal as Markdown (.md)', 'info');
+    onTriggerToast('Downloaded as Markdown (.md)', 'info');
   };
 
   const handleAnswerChange = (index, newAnswer) => {
@@ -82,7 +84,7 @@ export default function ProposalStudio({
     return (
       <div role="status" className="mx-auto max-w-4xl animate-rise space-y-6 pb-20 pt-6 sm:pt-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Writing your proposal...</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Writing your cover letter...</h1>
           <p className="mt-2 text-base text-muted">Usually under a minute.</p>
         </div>
         <div className="card space-y-3" aria-hidden="true">
@@ -97,9 +99,9 @@ export default function ProposalStudio({
   if (!proposal) {
     return (
       <div className="mx-auto max-w-xl animate-rise py-24 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">No proposal yet</h1>
+        <h1 className="text-2xl font-bold tracking-tight">No cover letter yet</h1>
         <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-muted">
-          Analyze a job post first, then choose "Write my proposal". It will appear here.
+          Analyze a job post first, then choose "Write my cover letter". It will appear here.
         </p>
         <button onClick={onOpenJob} className="btn btn-primary mt-6">Check a job post</button>
       </div>
@@ -112,7 +114,7 @@ export default function ProposalStudio({
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-20 pt-6 sm:pt-8">
       <div className="animate-rise">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your proposal</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your cover letter</h1>
         <p className="mt-2 text-base text-muted">Written for: {jobTitle(proposalJob)}</p>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -129,7 +131,7 @@ export default function ProposalStudio({
 
         {!isCurrentJob && (
           <p className="mt-5 rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">
-            The job scanner now has a different job. Rewrite to get a proposal for that one.
+            The job scanner now has a different job. Rewrite to get a letter for that one.
           </p>
         )}
 
@@ -146,12 +148,12 @@ export default function ProposalStudio({
       <section style={stagger(1)} className="card animate-rise">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">Cover letter</h2>
-            <p className={`text-[13px] tabular-nums ${coverLetterText.length > UPWORK_LETTER_LIMIT ? 'font-semibold text-bad' : 'text-muted'}`}>
-              {coverLetterText.split(/\s+/).filter(Boolean).length} words, {coverLetterText.length.toLocaleString()} of {UPWORK_LETTER_LIMIT.toLocaleString()} characters
+            <h2 className="text-xl font-bold tracking-tight">The letter</h2>
+            <p className={`text-[13px] tabular-nums ${isForUpwork && coverLetterText.length > UPWORK_LETTER_LIMIT ? 'font-semibold text-bad' : 'text-muted'}`}>
+              {coverLetterText.split(/\s+/).filter(Boolean).length} words{isForUpwork && `, ${coverLetterText.length.toLocaleString()} of ${UPWORK_LETTER_LIMIT.toLocaleString()} characters`}
             </p>
           </div>
-          <CopyButton label="Copy letter" copied={copiedKey === 'cover'} onClick={() => handleCopy(coverLetterText, 'cover', 'Cover Letter')} />
+          <CopyButton label="Copy letter" copied={copiedKey === 'cover'} onClick={() => handleCopy(coverLetterText, 'cover', 'letter')} />
         </div>
         <textarea
           rows={14}
@@ -164,13 +166,13 @@ export default function ProposalStudio({
 
       {answers.length > 0 && (
         <section style={stagger(2)} className="card animate-rise">
-          <h2 className="text-xl font-bold tracking-tight">Screening answers</h2>
+          <h2 className="text-xl font-bold tracking-tight">Your answers</h2>
           <div className="divide-y divide-line">
             {answers.map((item, idx) => (
               <div key={idx} className="py-5 last:pb-0">
                 <div className="mb-3 flex items-start justify-between gap-4">
                   <h3 className="text-[15px] font-semibold leading-snug">{idx + 1}. {withoutNumber(item.question)}</h3>
-                  <CopyButton label="Copy" copied={copiedKey === `q_${idx}`} onClick={() => handleCopy(item.answer, `q_${idx}`, `Question ${idx + 1}`)} />
+                  <CopyButton label="Copy" copied={copiedKey === `q_${idx}`} onClick={() => handleCopy(item.answer, `q_${idx}`, `answer ${idx + 1}`)} />
                 </div>
                 <textarea
                   rows={5}
@@ -208,10 +210,10 @@ export default function ProposalStudio({
               label="Copy summary"
               copied={copiedKey === 'layman'}
               onClick={() => {
-                const summaryText = `THE ELEVATOR PITCH:\n${summary.pitchInOneSentence}\n\nWHAT WE ARE BUILDING:\n` +
+                const summaryText = `IN ONE SENTENCE:\n${summary.pitchInOneSentence}\n\nTHE PLAN:\n` +
                   summary.keyPillars.map(p => `${p.title}: ${p.desc}`).join('\n') +
-                  `\n\nWHY THIS BEATS OTHER BIDS:\n${summary.whyThisWins}`;
-                handleCopy(summaryText, 'layman', 'Plain English Summary');
+                  `\n\nWHY IT WORKS:\n${summary.whyThisWins}`;
+                handleCopy(summaryText, 'layman', 'summary');
               }}
             />
           </div>

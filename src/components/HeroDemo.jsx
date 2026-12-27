@@ -2,14 +2,12 @@ import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 // Plays once: each phrase is highlighted, what it means appears beside it, then the opening line is written.
-// The phrases come from the law firm sample job.
+// The phrases come from the support lead sample job. The .wait-* delays are in index.css.
 const FINDINGS = [
-  { title: 'Show where a person signs off', detail: 'They want approval before anything is sent.' },
-  { title: "Lead with custom builds", detail: 'No-code experience alone rules you out.' },
-  { title: 'Name two similar projects', detail: 'Taken from the portfolio you add.' }
+  { title: 'Sound like yourself', detail: 'A stiff, formal letter is the script they mean.', wait: 'wait-1000' },
+  { title: 'Tell one true story', detail: "Leave it out and they won't read the rest.", wait: 'wait-2000' },
+  { title: 'Answer the Saturday question', detail: 'Only you know this, so you fill it in.', wait: 'wait-3000' }
 ];
-const markAt = (step) => ({ animationDelay: `${600 + step * 1000}ms` });
-const findingAt = (step) => ({ animationDelay: `${1000 + step * 1000}ms` });
 
 export default function HeroDemo() {
   const [run, setRun] = useState(0);
@@ -20,23 +18,22 @@ export default function HeroDemo() {
         <div className="border-b border-line p-5 sm:p-7 md:border-b-0 md:border-r">
           <h2 className="mb-3 text-sm font-semibold text-muted">The job post</h2>
           <p className="text-[15px] leading-7">
-            Work would be performed for a growing California law firm. We want one connected system, with an AI
-            assistant doing the drafting and <mark className="sweep" style={markAt(0)}>a person approving before anything goes out</mark>.
+            You'll lead a support team of six. We are <mark className="sweep wait-600">not looking for someone who reads from a script</mark>.
           </p>
           <p className="mt-3 text-[15px] leading-7">
-            If your experience is <mark className="sweep" style={markAt(1)}>no-code plumbing with an LLM called once at the end</mark>,
-            this is not the right fit.
+            In the letter, tell us about <mark className="sweep wait-1600">a time you turned an unhappy customer around</mark>.
+            We don't read applications that leave this out.
           </p>
           <p className="mt-3 text-[15px] leading-7">
-            Needed from you: <mark className="sweep" style={markAt(2)}>two examples of comparable builds</mark>, with links or real detail.
+            You are able to work <mark className="sweep wait-2600">one Saturday a month</mark>.
           </p>
         </div>
 
         <div className="p-5 sm:p-7">
-          <h2 className="mb-3 text-sm font-semibold text-muted">What to put in your bid</h2>
+          <h2 className="mb-3 text-sm font-semibold text-muted">What your letter must cover</h2>
           <ul className="space-y-3">
-            {FINDINGS.map((finding, i) => (
-              <li key={finding.title} style={findingAt(i)} className="flex animate-rise gap-3">
+            {FINDINGS.map(finding => (
+              <li key={finding.title} className={`flex animate-rise gap-3 ${finding.wait}`}>
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" />
                 <span>
                   <span className="block text-[15px] font-semibold">{finding.title}</span>
@@ -45,16 +42,16 @@ export default function HeroDemo() {
               </li>
             ))}
           </ul>
-          <div style={findingAt(3)} className="panel mt-5 animate-rise">
-            <h2 className="mb-1.5 text-sm font-semibold text-muted">Your opening line</h2>
+          <div className="panel mt-5 animate-rise wait-4000">
+            <h2 className="mb-1.5 text-sm font-semibold text-muted">Your first lines</h2>
             <p className="text-[15px] leading-relaxed">
-              You want a person to approve everything, so I'd build that step first: the AI drafts, your team signs off, then it sends.
+              A customer once called me the night before a hike, with a tent that had arrived without poles. I stayed on the phone until we'd found a shop near her that had a set.
             </p>
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-muted sm:px-7">
-        <span>An example, using our law firm sample job</span>
+      <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[13px] text-muted sm:px-7">
+        <span>An example, with a made-up job and applicant</span>
         <button onClick={() => setRun(run + 1)} className="group inline-flex min-h-6 items-center gap-1.5 font-semibold transition-colors hover:text-ink">
           <RotateCcw className="h-3.5 w-3.5 transition-transform duration-500 ease-settle group-hover:-rotate-180" />
           Replay

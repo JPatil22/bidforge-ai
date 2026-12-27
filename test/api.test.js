@@ -124,6 +124,23 @@ test('the proposal request says when a past project has no known result', async 
   call.mock.restore();
 });
 
+test('a job application gets different instructions from an Upwork proposal', async () => {
+  const call = geminiReplies({ coverLetter: 'Hi', laymanSummary: {}, pricingRecommendation: {} });
+  const requestFor = async (jobKind) => {
+    await post('generate-proposal', { jobText: 'Lead our support team', analysis: { ...analysis, jobKind }, provider: 'gemini' });
+    const { systemInstruction, contents } = call.mock.calls.at(-1).arguments[1];
+    return systemInstruction.parts[0].text + contents[0].parts[0].text;
+  };
+  const application = await requestFor('employment');
+  assert.match(application, /Dear Hiring Manager/);
+  assert.doesNotMatch(application, /Upwork/);
+  // Analyses saved before there were two kinds have no jobKind, and were all for Upwork
+  for (const kind of ['freelance', undefined]) assert.match(await requestFor(kind), /You draft Upwork proposals/);
+  // Neither kind may lose the honesty rules
+  for (const kind of ['employment', 'freelance']) assert.match(await requestFor(kind), /Never claim one marked "gap"/);
+  call.mock.restore();
+});
+
 test('unusable AI output is reported as an error', async () => {
   for (const reply of ['not json', { hello: 1 }]) {
     const call = geminiReplies(reply);

@@ -119,7 +119,7 @@ export default function App() {
       triggerToast('Paste a job post first', 'error');
       return;
     }
-    if (currentProposal?.edited && !window.confirm('This replaces the current proposal, including your edits. Continue?')) return;
+    if (currentProposal?.edited && !window.confirm('This replaces the current letter, including your edits. Continue?')) return;
     setIsGenerating(true);
     try {
       const active = await getSettings();
@@ -130,11 +130,11 @@ export default function App() {
         setAnalysis({ jobText, portfolioKey, data: jobAnalysis, demo });
       }
       const data = await generateFullProposal(jobText, portfolio, jobAnalysis, active);
-      setProposal({ jobText, data, edited: false, demo });
+      setProposal({ jobText, data, edited: false, demo, jobKind: jobAnalysis.jobKind });
       setActiveTab('proposal');
-      triggerToast('Your proposal is ready', 'success');
+      triggerToast('Your cover letter is ready', 'success');
     } catch (err) {
-      triggerToast(err.message || 'Proposal generation failed', 'error');
+      triggerToast(err.message || 'Could not write the letter', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -197,14 +197,14 @@ export default function App() {
             )}
 
             {activeTab !== 'portfolio' && settings.provider !== 'builtin' && isEmptyPortfolio(portfolio) && (
-              <Notice title="No portfolio yet." action="Add my portfolio" onAction={() => setActiveTab('portfolio')}>
-                Add your website, resume or Upwork profile, so your skills match and proposals use your real work.
+              <Notice title="No experience added yet." action="Add my experience" onAction={() => setActiveTab('portfolio')}>
+                Paste your resume or profile, so your skills are matched and the letter uses your real work.
               </Notice>
             )}
 
             {activeTab !== 'portfolio' && settings.provider !== 'builtin' && hasSampleProof(portfolio) && (
-              <Notice title="Sample portfolio." action="Add my portfolio" onAction={() => setActiveTab('portfolio')}>
-                Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
+              <Notice title="Sample experience." action="Add my experience" onAction={() => setActiveTab('portfolio')}>
+                You still have made-up "Alex Rivera" details. Letters will present them as yours, so add your own before you send one.
               </Notice>
             )}
 
@@ -229,6 +229,7 @@ export default function App() {
                 proposal={currentProposal?.data}
                 proposalJob={currentProposal?.jobText}
                 isCurrentJob={currentProposal?.jobText === jobText}
+                isForUpwork={currentProposal?.jobKind !== 'employment'}
                 isGenerating={isGenerating}
                 onEdit={handleEditProposal}
                 onRegenerate={handleGenerateProposal}
@@ -255,13 +256,16 @@ export default function App() {
           <div className="flex items-center gap-6">
             {[
               ['Job scanner', () => handleLaunchApp('job')],
-              ['Portfolio', () => handleLaunchApp('portfolio')],
+              ['Your experience', () => handleLaunchApp('portfolio')],
               ['Privacy', () => setIsPrivacyOpen(true)]
             ].map(([label, onClick]) => (
               <button key={label} onClick={onClick} className="min-h-6 transition-colors hover:text-ink">{label}</button>
             ))}
           </div>
         </div>
+        <p className="mx-auto mt-5 max-w-6xl px-4 text-center text-[13px] sm:px-6 sm:text-left">
+          BidForge is not affiliated with or endorsed by Upwork.
+        </p>
       </footer>
 
       {isPrivacyOpen && <PrivacyModal onClose={() => setIsPrivacyOpen(false)} />}

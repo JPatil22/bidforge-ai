@@ -4,8 +4,8 @@ import Segmented from './Segmented';
 
 const TABS = [
   { value: 'job', label: <>Job<span className="hidden sm:inline"> scanner</span></> },
-  { value: 'proposal', label: 'Proposal' },
-  { value: 'portfolio', label: 'Portfolio' }
+  { value: 'proposal', label: <><span className="hidden sm:inline">Cover letter</span><span className="sm:hidden">Letter</span></> },
+  { value: 'portfolio', label: 'Experience' }
 ];
 
 export default function Navbar({ currentView, setCurrentView, activeTab, setActiveTab, onLaunchApp, onOpenSettings, provider }) {
@@ -29,7 +29,7 @@ export default function Navbar({ currentView, setCurrentView, activeTab, setActi
         ) : (
           <nav aria-label="Main" className="hidden items-center gap-7 text-sm font-medium text-muted md:flex">
             <button onClick={() => onLaunchApp('job')} className="transition-colors hover:text-ink">Job scanner</button>
-            <button onClick={() => onLaunchApp('portfolio')} className="transition-colors hover:text-ink">Portfolio</button>
+            <button onClick={() => onLaunchApp('portfolio')} className="transition-colors hover:text-ink">Your experience</button>
           </nav>
         )}
 
@@ -48,7 +48,7 @@ export default function Navbar({ currentView, setCurrentView, activeTab, setActi
           </button>
         ) : (
           <button onClick={() => onLaunchApp('job')} className="btn btn-primary group px-4 py-2">
-            Open the studio
+            Write my letter
             <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
           </button>
         )}

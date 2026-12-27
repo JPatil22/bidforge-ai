@@ -32,7 +32,7 @@ function sendError(res, error, fallbackMessage) {
 function jobRequestProblem({ jobText, portfolio, analysis, provider }) {
   if (typeof jobText !== 'string' || !jobText.trim()) return 'Job description is required';
   if (jobText.length > MAX_JOB_CHARS) return `That job post is too long (limit ${MAX_JOB_CHARS.toLocaleString('en-US')} characters).`;
-  if (JSON.stringify([portfolio, analysis]).length > MAX_CONTEXT_CHARS) return 'Your portfolio is too long. Shorten or remove some case studies.';
+  if (JSON.stringify([portfolio, analysis]).length > MAX_CONTEXT_CHARS) return 'Your experience is too long. Shorten or remove some past work.';
   if (provider && provider !== 'builtin' && !usesLLM(provider)) return `Unknown AI provider "${provider}"`;
   return null;
 }

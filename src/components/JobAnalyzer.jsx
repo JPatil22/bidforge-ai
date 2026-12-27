@@ -11,7 +11,11 @@ const SKILL_STYLES = {
   gap: { label: 'Not shown', className: 'bg-bad-soft text-bad' }
 };
 
-const SAMPLE_LABELS = { 'law-firm-ca': 'Law firm, $25k' };
+const SAMPLE_LABELS = {
+  'support-lead': 'Support team lead',
+  'law-firm-ca': 'Upwork: law firm',
+  'health-crm': 'Upwork: health network'
+};
 
 function useCountUp(target) {
   const [value, setValue] = useState(0);
@@ -110,13 +114,13 @@ export default function JobAnalyzer({
       <div className="animate-rise">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Check a job post</h1>
         <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-muted">
-          See what the client really wants and how you match, then turn it into a proposal.
+          See what they really want and how you match, then get a cover letter for it.
         </p>
       </div>
 
       <div style={stagger(1)} className="card animate-rise">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <label htmlFor="job-post" className="text-base font-semibold">Upwork job post</label>
+          <label htmlFor="job-post" className="text-base font-semibold">Job post</label>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13px] text-muted">Try a sample:</span>
             {SAMPLE_JOBS.map(job => (
@@ -126,7 +130,7 @@ export default function JobAnalyzer({
                 aria-pressed={jobText === job.text}
                 className={`btn btn-sm ${jobText === job.text ? 'border border-accent bg-accent-soft text-accent-dark' : 'btn-quiet'}`}
               >
-                {SAMPLE_LABELS[job.id] || 'Health network, $15k'}
+                {SAMPLE_LABELS[job.id]}
               </button>
             ))}
           </div>
@@ -137,13 +141,13 @@ export default function JobAnalyzer({
           rows={9}
           value={jobText}
           onChange={(e) => setJobText(e.target.value)}
-          placeholder="Paste the full Upwork job post here..."
+          placeholder="Paste the full job post here, from a job board, a company site or Upwork..."
           className="field"
         />
 
         <div className="mt-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted">
-            {jobText.length.toLocaleString()} characters. Your job post and portfolio are sent to the AI provider chosen in Settings.{' '}
+            {jobText.length.toLocaleString()} characters. Your job post and experience are sent to the AI provider chosen in Settings.{' '}
             <button onClick={onOpenPrivacy} className="text-link">Privacy</button>
           </p>
           <button onClick={onAnalyze} disabled={isAnalyzing || !jobText.trim()} className="btn btn-primary w-full sm:w-auto">
@@ -163,7 +167,7 @@ export default function JobAnalyzer({
                 <FitScore fit={fit} />
                 {isOutdated && (
                   <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">
-                    Your portfolio has changed since this check. Analyze the job again to update it.
+                    Your experience has changed since this check. Analyze the job again to update it.
                   </p>
                 )}
                 <ul className="mt-5 divide-y divide-line border-t border-line">
@@ -192,13 +196,13 @@ export default function JobAnalyzer({
                   })}
                 </ul>
                 <p className="border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
-                  Only add skills you really have: your proposal will claim them.
+                  Only add skills you really have: your letter will claim them.
                 </p>
               </section>
             )}
 
             <section style={stagger(2)} className="card animate-rise">
-              <h2 className="text-xl font-bold tracking-tight">What your bid must cover</h2>
+              <h2 className="text-xl font-bold tracking-tight">What your letter must cover</h2>
               {analysis.traps?.length ? (
                 <ul className={`mt-4 grid gap-3 ${analysis.traps.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                   {analysis.traps.map((trap, idx) => (
@@ -216,9 +220,9 @@ export default function JobAnalyzer({
               )}
             </section>
 
-            <div style={stagger(4)} className="grid animate-rise gap-6 lg:grid-cols-2">
+            <div style={stagger(4)} className={`grid animate-rise gap-6 ${analysis.recommendedStack?.length ? 'lg:grid-cols-2' : ''}`}>
               <section className="card">
-                <h2 className="text-xl font-bold tracking-tight">Scope and milestones</h2>
+                <h2 className="text-xl font-bold tracking-tight">What the work involves</h2>
                 <dl className="mt-4 space-y-4">
                   {analysis.scopeBuckets?.map((item, idx) => (
                     <div key={idx}>
@@ -228,21 +232,23 @@ export default function JobAnalyzer({
                   ))}
                 </dl>
               </section>
-              <section className="card">
-                <h2 className="text-xl font-bold tracking-tight">Suggested tools</h2>
-                <dl className="mt-4 space-y-4">
-                  {analysis.recommendedStack?.map((item, idx) => (
-                    <div key={idx}>
-                      <dt className="text-[15px] font-semibold">{item.component}</dt>
-                      <dd className="mt-0.5 text-sm leading-relaxed text-muted">{item.choice}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
+              {analysis.recommendedStack?.length > 0 && (
+                <section className="card">
+                  <h2 className="text-xl font-bold tracking-tight">Suggested tools</h2>
+                  <dl className="mt-4 space-y-4">
+                    {analysis.recommendedStack.map((item, idx) => (
+                      <div key={idx}>
+                        <dt className="text-[15px] font-semibold">{item.component}</dt>
+                        <dd className="mt-0.5 text-sm leading-relaxed text-muted">{item.choice}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
             </div>
 
             <section style={stagger(6)} className="card animate-rise">
-              <h2 className="text-xl font-bold tracking-tight">Screening questions</h2>
+              <h2 className="text-xl font-bold tracking-tight">Questions to answer</h2>
               {analysis.detectedQuestions?.length ? (
                 <ol className="mt-4 space-y-3">
                   {analysis.detectedQuestions.map((q, idx) => (
@@ -253,16 +259,16 @@ export default function JobAnalyzer({
                   ))}
                 </ol>
               ) : (
-                <p className="mt-2 text-sm text-muted">This post has none, so your proposal will be just the cover letter.</p>
+                <p className="mt-2 text-sm text-muted">This post asks none, so you only need the cover letter.</p>
               )}
 
               <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-line pt-5 sm:flex-row sm:items-center">
                 <p className="text-sm text-muted">
-                  {isGenerating ? 'Writing from your portfolio...' : 'Next: a cover letter and an answer to each question.'}
+                  {isGenerating ? 'Writing from your experience...' : analysis.detectedQuestions?.length ? 'Next: a cover letter and an answer to each question.' : 'Next: your cover letter.'}
                 </p>
                 <button onClick={onProceedToProposal} disabled={isGenerating} className="btn btn-primary group w-full sm:w-auto">
                   {isGenerating && <span className="spinner" />}
-                  {isGenerating ? 'Writing proposal...' : 'Write my proposal'}
+                  {isGenerating ? 'Writing...' : 'Write my cover letter'}
                   {!isGenerating && <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-settle group-hover:translate-x-1" />}
                 </button>
               </div>

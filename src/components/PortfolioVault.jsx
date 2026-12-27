@@ -12,9 +12,9 @@ const IMPORT_MODES = [
 ];
 
 const PROJECT_FIELDS = [
-  { field: 'title', label: 'Project name', placeholder: 'What you built' },
-  { field: 'client', label: 'Client or industry', placeholder: 'Who it was for' },
-  { field: 'description', label: 'What you did', placeholder: 'What the problem was and how you solved it', isLong: true },
+  { field: 'title', label: 'Job or project', placeholder: 'Your role, or what you built' },
+  { field: 'client', label: 'Employer or client', placeholder: 'Who it was for' },
+  { field: 'description', label: 'What you did', placeholder: 'What needed doing and how you did it', isLong: true },
   { field: 'metrics', label: 'Result', placeholder: 'A real result, e.g. checkout errors down 40%', isWide: true }
 ];
 
@@ -23,7 +23,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
   const [urlInput, setUrlInput] = useState(
     portfolio.portfolioUrl === DEFAULT_PORTFOLIO.portfolioUrl ? '' : portfolio.portfolioUrl || ''
   );
-  const [importMode, setImportMode] = useState('url');
+  const [importMode, setImportMode] = useState('text');
   const [pastedText, setPastedText] = useState('');
   const importValue = (importMode === 'url' ? urlInput : pastedText).trim();
   const [isScraping, setIsScraping] = useState(false);
@@ -39,17 +39,17 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
       setPortfolio(current => mergeImport(current, data).portfolio);
 
       const { addedProjects, addedSkills } = result;
-      const summary = `Added ${addedProjects} case ${addedProjects === 1 ? 'study' : 'studies'} and ${addedSkills} ${addedSkills === 1 ? 'skill' : 'skills'}`;
+      const summary = `Added ${addedProjects} past ${addedProjects === 1 ? 'job or project' : 'jobs and projects'} and ${addedSkills} ${addedSkills === 1 ? 'skill' : 'skills'}`;
       if (data.extractionError) {
         onTriggerToast(`${summary}. ${data.extractionError}`, 'error');
       } else if (!data.profile) {
-        onTriggerToast(`${summary}. Choose an AI provider in Settings to also import case studies.`, 'info');
+        onTriggerToast(`${summary}. Choose an AI provider in Settings to also import your past work.`, 'info');
       } else {
         onTriggerToast(result.removedSample ? `${summary}, and removed the sample details` : summary, 'success');
         setPastedText('');
       }
     } catch (err) {
-      onTriggerToast(err.message || 'Could not import that portfolio.', 'error');
+      onTriggerToast(err.message || 'Could not import that.', 'error');
     } finally {
       setIsScraping(false);
     }
@@ -57,7 +57,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
 
   const confirmReplace = () => {
     const hasOwnDetails = !isSamplePortfolio(portfolio) && JSON.stringify(portfolio) !== JSON.stringify(EMPTY_PORTFOLIO);
-    return !hasOwnDetails || window.confirm('This replaces everything in your portfolio. Continue?');
+    return !hasOwnDetails || window.confirm('This replaces everything here. Continue?');
   };
 
   const handleLoadDemo = () => {
@@ -70,7 +70,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
     if (!confirmReplace()) return;
     setPortfolio(EMPTY_PORTFOLIO);
     setUrlInput('');
-    onTriggerToast('Started a blank portfolio', 'info');
+    onTriggerToast('Started blank', 'info');
   };
 
   const handleAddTag = (e) => {
@@ -113,16 +113,16 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
       ...prev,
       projects: prev.projects.filter((_, i) => i !== index)
     }));
-    onTriggerToast('Case study deleted', 'info');
+    onTriggerToast('Removed', 'info');
   };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-20 pt-6 sm:pt-8">
       <div className="flex animate-rise flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your portfolio</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your experience</h1>
           <p className="mt-2 max-w-[56ch] text-base leading-relaxed text-muted">
-            Proposals are written from what you list here, so keep it true and up to date.
+            Letters are written from what you list here, so keep it true and up to date.
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -159,7 +159,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               aria-label="Resume or profile text"
-              placeholder="Paste your resume, Upwork profile or project notes..."
+              placeholder="Paste the text of your resume, LinkedIn or Upwork profile..."
               className="field animate-rise"
             />
           )}
@@ -219,16 +219,16 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
 
       <section style={stagger(3)} className="card animate-rise">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">Projects</h2>
+          <h2 className="text-xl font-bold tracking-tight">Past work</h2>
           <button onClick={handleAddProject} className="btn btn-sm btn-quiet">
             <Plus className="h-3.5 w-3.5" />
-            Add project
+            Add work
           </button>
         </div>
 
         {portfolio.projects.length === 0 && (
           <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted">
-            Real projects with real results make the strongest proposals. Import them above or add one by hand.
+            Real work with real results makes the strongest letters. Import it above or add it by hand.
           </p>
         )}
 
@@ -253,11 +253,11 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
               })}
               <button
                 onClick={() => handleDeleteProject(idx)}
-                aria-label={`Remove project ${proj.title || idx + 1}`}
+                aria-label={`Remove ${proj.title || idx + 1}`}
                 className="btn btn-sm justify-self-start px-0 text-muted hover:text-bad"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Remove project
+                Remove
               </button>
             </div>
           ))}
@@ -267,7 +267,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, getSettings, o
       <section style={stagger(4)} className="card animate-rise">
         <h2 className="text-xl font-bold tracking-tight">Something that went wrong, and how you fixed it</h2>
         <p className="mb-4 mt-2 max-w-[62ch] text-sm leading-relaxed text-muted">
-          Good clients often ask "What broke, and how did you find out?" A true story here gives your proposal a real answer.
+          Employers and clients often ask about a time things went wrong. A true story here gives you a real answer.
         </p>
         <textarea
           rows={3}
