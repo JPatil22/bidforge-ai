@@ -35,7 +35,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
                 <option value="builtin">Demo (free, canned output)</option>
                 <option value="anthropic">Anthropic Claude Opus 5.5 (recommended)</option>
                 <option value="openai">OpenAI GPT-5</option>
-                <option value="gemini">Google Gemini 3.6 Flash</option>
+                <option value="gemini">Google</option>
               </select>
             </div>
 
@@ -65,9 +65,9 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
                 onChange={(e) => setLocalSettings(s => ({ ...s, tone: e.target.value }))}
                 className="field"
               >
-                <option value="authoritative">Expert: leads with the biggest risk</option>
-                <option value="pragmatic">Practical: value, milestones, quick start</option>
-                <option value="concise">Concise: short, technical answers</option>
+                <option value="authoritative">Expert: calm, spots problems early</option>
+                <option value="pragmatic">Practical: what gets done, and the cost</option>
+                <option value="concise">Concise: short and direct</option>
               </select>
             </div>
           </div>

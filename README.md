@@ -45,8 +45,8 @@ npm run dev
   * Pricing recommendations and monthly upkeep retainer upsell ideas.
 
 * **Configurable AI Engine:**
-  * Pick **Anthropic Claude Opus 5.5** (recommended), **OpenAI GPT-5** or **Google Gemini 3.6 Flash (works on the free tier)** in Settings to analyze any job post and write a proposal grounded in your portfolio.
-  * Paste your API key in Settings, or leave it blank and set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in `.env` (see `.env.example`). To run Gemini through Vertex AI instead, save a Google Cloud service account file as `secrets/service-account.json`, or set `GOOGLE_SERVICE_ACCOUNT_JSON` to its contents. Models can be overridden with `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `GEMINI_MODEL`.
+  * Pick **Anthropic Claude Opus 5.5** (recommended), **OpenAI GPT-5** or **Google** in Settings to analyze any job post and write a proposal grounded in your portfolio.
+  * Paste your API key in Settings, or leave it blank and set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in `.env` (see `.env.example`). To use Google through Vertex AI instead, save a Google Cloud service account file as `secrets/service-account.json`, or set `GOOGLE_SERVICE_ACCOUNT_JSON` to its contents. Models can be overridden with `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `GEMINI_MODEL`.
   * The **Demo Engine** works with no key but returns canned output written for the sample law-firm job.
 
 ---

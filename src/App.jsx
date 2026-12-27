@@ -132,7 +132,7 @@ export default function App() {
       const data = await generateFullProposal(jobText, portfolio, jobAnalysis, active);
       setProposal({ jobText, data, edited: false, demo });
       setActiveTab('proposal');
-      triggerToast('Proposal and question answers generated!', 'success');
+      triggerToast('Your proposal is ready', 'success');
     } catch (err) {
       triggerToast(err.message || 'Proposal generation failed', 'error');
     } finally {

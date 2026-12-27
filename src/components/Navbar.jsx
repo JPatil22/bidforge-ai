@@ -2,13 +2,6 @@ import React from 'react';
 import { ArrowRight, Settings, Zap } from 'lucide-react';
 import Segmented from './Segmented';
 
-const PROVIDER_LABELS = {
-  builtin: 'Demo mode',
-  anthropic: 'Claude',
-  openai: 'OpenAI',
-  gemini: 'Gemini'
-};
-
 const TABS = [
   { value: 'job', label: <>Job<span className="hidden sm:inline"> scanner</span></> },
   { value: 'proposal', label: 'Proposal' },
@@ -17,6 +10,7 @@ const TABS = [
 
 export default function Navbar({ currentView, setCurrentView, activeTab, setActiveTab, onLaunchApp, onOpenSettings, provider }) {
   const isApp = currentView === 'app';
+  const isDemo = !provider || provider === 'builtin';
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
@@ -47,8 +41,8 @@ export default function Navbar({ currentView, setCurrentView, activeTab, setActi
             className="group flex items-center gap-2 rounded-lg p-2 text-[13px] font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <span className="hidden items-center gap-2 sm:flex">
-              <span className={`h-2 w-2 rounded-full transition-colors ${!provider || provider === 'builtin' ? 'bg-[#e0a100]' : 'bg-[#19a866]'}`} />
-              {PROVIDER_LABELS[provider] || PROVIDER_LABELS.builtin}
+              <span className={`h-2 w-2 rounded-full transition-colors ${isDemo ? 'bg-[#e0a100]' : 'bg-[#19a866]'}`} />
+              {isDemo ? 'Demo mode' : 'Ready'}
             </span>
             <Settings className="h-[18px] w-[18px] transition-transform duration-500 ease-settle group-hover:rotate-90" />
           </button>

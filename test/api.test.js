@@ -113,12 +113,23 @@ test('the proposal request names the skills the freelancer has not shown', async
   call.mock.restore();
 });
 
+test('the proposal request says when a past project has no known result', async () => {
+  const call = geminiReplies({ coverLetter: 'Hi', laymanSummary: {}, pricingRecommendation: {} });
+  const projects = [{ title: 'Bakery site', metrics: '' }, { title: 'Tea shop', metrics: 'load time 6s to 2s' }];
+  const { status } = await post('generate-proposal', { jobText: 'Fix our store', analysis, portfolio: { projects }, provider: 'gemini' });
+  assert.equal(status, 200);
+  const prompt = call.mock.calls[0].arguments[1].contents[0].parts[0].text;
+  assert.match(prompt, /- Bakery site\. No result is known/);
+  assert.match(prompt, /- Tea shop\. Result: load time 6s to 2s/);
+  call.mock.restore();
+});
+
 test('unusable AI output is reported as an error', async () => {
   for (const reply of ['not json', { hello: 1 }]) {
     const call = geminiReplies(reply);
     const res = await post('analyze-job', { jobText: 'Fix our store', provider: 'gemini' });
     assert.equal(res.status, 502);
-    assert.match(res.body.error, /gemini returned/);
+    assert.match(res.body.error, /Google returned/);
     call.mock.restore();
   }
 });
