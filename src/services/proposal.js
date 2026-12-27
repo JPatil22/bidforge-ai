@@ -1,3 +1,13 @@
+import { SAMPLE_JOBS } from './mockData.js';
+
+// The job box starts empty. Earlier versions filled it with a sample, which browsers then saved,
+// so a saved sample nobody analyzed or wrote a letter for is dropped too.
+export function startingJobText({ jobText, analysis, proposal }) {
+  if (typeof jobText !== 'string') return '';
+  const isUnusedSample = !analysis && !proposal && SAMPLE_JOBS.some(job => job.text === jobText);
+  return isUnusedSample ? '' : jobText;
+}
+
 // The AI leaves [ADD A REAL EXAMPLE: ...] where the portfolio has no proof. Sending one to a client would be embarrassing.
 const PLACEHOLDER = /\[ADD [^\]]*\]/gi;
 

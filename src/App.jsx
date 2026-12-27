@@ -11,6 +11,7 @@ import { SAMPLE_JOBS } from './services/mockData';
 import { analyzeJob, generateFullProposal, getConfiguredProviders } from './services/api';
 import { confirmSkill } from './services/fit';
 import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, isValidPortfolio, startingPortfolio } from './services/portfolio';
+import { startingJobText } from './services/proposal';
 import { readStored, writeStored } from './services/storage';
 
 function Notice({ title, action, onAction, children }) {
@@ -55,7 +56,7 @@ export default function App() {
   // Job & Proposal State (persisted, so a refresh doesn't lose the work).
   // The analysis and proposal remember which job they were made for.
   const [draft] = useState(() => readStored('bidforge_draft', {}));
-  const [jobText, setJobText] = useState(typeof draft.jobText === 'string' ? draft.jobText : SAMPLE_JOBS[0].text);
+  const [jobText, setJobText] = useState(() => startingJobText(draft));
   const [analysis, setAnalysis] = useState(draft.analysis || null);
   const [proposal, setProposal] = useState(draft.proposal || null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { confirmSkill, scoreFit } from '../src/services/fit.js';
-import { DEFAULT_PORTFOLIO } from '../src/services/mockData.js';
+import { DEFAULT_PORTFOLIO, SAMPLE_JOBS } from '../src/services/mockData.js';
 import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, mergeImport, startingPortfolio } from '../src/services/portfolio.js';
-import { countPlaceholders, jobTitle, withoutNumber } from '../src/services/proposal.js';
+import { countPlaceholders, jobTitle, startingJobText, withoutNumber } from '../src/services/proposal.js';
 import { readStored } from '../src/services/storage.js';
 
 const skill = (name, importance, status) => ({ skill: name, importance, status, evidence: '' });
@@ -68,6 +68,14 @@ test('a question loses its own number, but not a number it starts with', () => {
 
 test('job title uses the first real line', () => {
   assert.equal(jobTitle('Summary\nFix our Shopify checkout page'), 'Fix our Shopify checkout page');
+});
+
+test('the job box starts empty, and only an unused sample is dropped', () => {
+  const [{ text: sample }] = SAMPLE_JOBS;
+  assert.equal(startingJobText({}), '');
+  assert.equal(startingJobText({ jobText: sample, analysis: null, proposal: null }), '');
+  assert.equal(startingJobText({ jobText: sample, analysis: { data: {} } }), sample);
+  assert.equal(startingJobText({ jobText: 'My own job' }), 'My own job');
 });
 
 test('damaged saved data falls back instead of crashing', () => {
