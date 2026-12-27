@@ -89,7 +89,7 @@ export function demoAnalysis(jobText) {
 }
 
 export function demoProposal(portfolio, analysis) {
-  const techStack = portfolio?.techStack || ['Python', 'TypeScript', 'Supabase', 'Node.js', 'Claude API'];
+  const techStack = portfolio?.techStack?.length ? portfolio.techStack : ['Python', 'TypeScript', 'Supabase', 'Node.js', 'Claude API'];
   const pastFailStory = portfolio?.failureStory || 'A webhook payload schema changed upstream on a court docket API, causing empty fields. Our dead-letter queue and PagerDuty alert caught it within 15 minutes before any bad data was dispatched.';
 
   // Generate tailored answers to the screening questions

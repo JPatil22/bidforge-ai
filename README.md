@@ -28,7 +28,7 @@ npm run dev
 
 * **Portfolio Proof Vault:**
   * Enter any public portfolio link, or paste your resume or Upwork profile as text, to import your skills, bio, and case studies.
-  * Imports remove the made-up sample profile, and the app warns you while any of it is left.
+  * Your portfolio starts empty. You can load a made-up sample profile to try the app; imports remove it, and the app warns you while any of it is left.
   * Enter a **Production Incident / Failure Story** to ace tricky questions like: *"What broke and how did you find out?"*
 
 * **Job Deconstructor Studio:**

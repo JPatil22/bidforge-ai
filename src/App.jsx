@@ -7,10 +7,10 @@ import ProposalStudio from './components/ProposalStudio';
 import SettingsModal from './components/SettingsModal';
 import PrivacyModal from './components/PrivacyModal';
 import Toast from './components/Toast';
-import { DEFAULT_PORTFOLIO, SAMPLE_JOBS } from './services/mockData';
+import { SAMPLE_JOBS } from './services/mockData';
 import { analyzeJob, generateFullProposal, getConfiguredProviders } from './services/api';
 import { confirmSkill } from './services/fit';
-import { addSkills, hasSampleProof, isValidPortfolio } from './services/portfolio';
+import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, isValidPortfolio, startingPortfolio } from './services/portfolio';
 import { readStored, writeStored } from './services/storage';
 
 export default function App() {
@@ -37,7 +37,7 @@ export default function App() {
   };
 
   // Portfolio State (persisted in localStorage)
-  const [portfolio, setPortfolio] = useState(() => readStored('bidforge_portfolio', DEFAULT_PORTFOLIO, isValidPortfolio));
+  const [portfolio, setPortfolio] = useState(() => startingPortfolio(readStored('bidforge_portfolio', EMPTY_PORTFOLIO, isValidPortfolio)));
 
   // Settings State
   const [settings, setSettings] = useState(() =>
@@ -200,11 +200,20 @@ export default function App() {
               </div>
             )}
 
-            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && hasSampleProof(portfolio) && (
+            {activeTab !== 'portfolio' && settings.provider !== 'builtin' && (hasSampleProof(portfolio) || isEmptyPortfolio(portfolio)) && (
               <div className="max-w-4xl mx-auto mb-4 px-4 py-3 rounded-2xl bg-apple-amber/10 border border-apple-amber/25 text-xs text-[#f5f5f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span>
-                  <span className="font-semibold text-apple-amber">Sample portfolio.</span>{' '}
-                  Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
+                  {isEmptyPortfolio(portfolio) ? (
+                    <>
+                      <span className="font-semibold text-apple-amber">No portfolio yet.</span>{' '}
+                      Add your website, resume or Upwork profile, so your skills match and proposals use your real work.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-apple-amber">Sample portfolio.</span>{' '}
+                      Your portfolio still has made-up "Alex Rivera" details. Proposals will present them as yours, so add your own before you send one.
+                    </>
+                  )}
                 </span>
                 <button
                   onClick={() => setActiveTab('portfolio')}

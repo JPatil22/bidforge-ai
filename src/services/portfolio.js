@@ -11,6 +11,12 @@ export const isValidPortfolio = (p) => Array.isArray(p.techStack) && Array.isArr
 export const isSamplePortfolio = (p) =>
   p.name === DEFAULT_PORTFOLIO.name && JSON.stringify(p.projects) === JSON.stringify(DEFAULT_PORTFOLIO.projects);
 
+export const isEmptyPortfolio = (p) =>
+  !p.bio?.trim() && !p.failureStory?.trim() && p.techStack.length === 0 && p.projects.length === 0;
+
+// The app used to start with the sample filled in, so an untouched one was never the user's choice
+export const startingPortfolio = (saved) => (isSamplePortfolio(saved) ? EMPTY_PORTFOLIO : saved);
+
 // Any made-up sample proof is left, which the AI would present as the user's own
 export const hasSampleProof = (p) =>
   p.name === DEFAULT_PORTFOLIO.name || p.projects.some(isSampleProject) || p.failureStory === DEFAULT_PORTFOLIO.failureStory;

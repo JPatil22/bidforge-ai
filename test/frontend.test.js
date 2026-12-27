@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { confirmSkill, scoreFit } from '../src/services/fit.js';
 import { DEFAULT_PORTFOLIO } from '../src/services/mockData.js';
-import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, mergeImport } from '../src/services/portfolio.js';
+import { addSkills, EMPTY_PORTFOLIO, hasSampleProof, isEmptyPortfolio, mergeImport, startingPortfolio } from '../src/services/portfolio.js';
 import { countPlaceholders, jobTitle } from '../src/services/proposal.js';
 import { readStored } from '../src/services/storage.js';
 
@@ -40,6 +40,16 @@ test('an import never leaves sample proof behind', () => {
   }
   const again = mergeImport(mergeImport(EMPTY_PORTFOLIO, imported).portfolio, imported);
   assert.equal(again.addedProjects, 0);
+});
+
+test('nobody starts with the made-up sample, and real details are kept', () => {
+  assert.equal(isEmptyPortfolio(startingPortfolio(EMPTY_PORTFOLIO)), true);
+  assert.equal(isEmptyPortfolio(startingPortfolio(structuredClone(DEFAULT_PORTFOLIO))), true);
+  const own = { ...EMPTY_PORTFOLIO, name: 'Sam', techStack: ['Liquid'] };
+  assert.equal(startingPortfolio(own), own);
+  assert.equal(isEmptyPortfolio(own), false);
+  const edited = { ...DEFAULT_PORTFOLIO, name: 'Sam' };
+  assert.equal(startingPortfolio(edited), edited);
 });
 
 test('placeholders are counted across the letter and answers', () => {
