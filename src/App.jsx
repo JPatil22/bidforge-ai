@@ -5,6 +5,7 @@ import PortfolioVault from './components/PortfolioVault';
 import JobAnalyzer from './components/JobAnalyzer';
 import ProposalStudio from './components/ProposalStudio';
 import SettingsModal from './components/SettingsModal';
+import PrivacyModal from './components/PrivacyModal';
 import Toast from './components/Toast';
 import { DEFAULT_PORTFOLIO, SAMPLE_JOBS } from './services/mockData';
 import { analyzeJob, generateFullProposal, getConfiguredProviders } from './services/api';
@@ -19,6 +20,7 @@ export default function App() {
   // Active Workspace Tab: 'job' | 'proposal' | 'portfolio'
   const [activeTab, setActiveTab] = useState('job');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
 
   // Floating Toast state (Apple Dynamic Island style)
   const [toast, setToast] = useState({ message: '', type: 'success' });
@@ -143,7 +145,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#f5f5f7] flex flex-col font-sans selection:bg-white selection:text-black">
+    <div className="min-h-screen overflow-x-clip bg-black text-[#f5f5f7] flex flex-col font-sans selection:bg-white selection:text-black">
       {/* Dynamic Island Floating Notification */}
       <Toast
         message={toast.message}
@@ -211,6 +213,7 @@ export default function App() {
                 onAnalyze={handleAnalyzeJob}
                 onProceedToProposal={handleGenerateProposal}
                 onAddSkill={handleAddSkill}
+                onOpenPrivacy={() => setIsPrivacyOpen(true)}
                 onTriggerToast={triggerToast}
               />
             )}
@@ -240,27 +243,33 @@ export default function App() {
       </main>
 
       {/* Apple Minimalist Footer */}
-      <footer className="border-t border-white/[0.06] bg-black py-8 text-center text-xs text-[#6e6e73]">
+      <footer className="border-t border-white/[0.06] bg-black py-8 text-center text-xs text-[#86868b]">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <span className="font-semibold text-[#a1a1a6]">BidForge</span>
             <span>— Precision Upwork Proposal Engine</span>
           </div>
-          <div className="flex items-center space-x-4 text-[11px] text-[#48484a]">
-            <button onClick={() => setCurrentView('landing')} className="hover:text-white transition-colors">
+          <div className="flex items-center space-x-3 text-[11px] text-[#86868b]">
+            <button onClick={() => setCurrentView('landing')} className="min-h-6 hover:text-white transition-colors">
               Overview
             </button>
             <span>•</span>
-            <button onClick={() => handleLaunchApp('job')} className="hover:text-white transition-colors">
+            <button onClick={() => handleLaunchApp('job')} className="min-h-6 hover:text-white transition-colors">
               Job Scanner
             </button>
             <span>•</span>
-            <button onClick={() => handleLaunchApp('portfolio')} className="hover:text-white transition-colors">
+            <button onClick={() => handleLaunchApp('portfolio')} className="min-h-6 hover:text-white transition-colors">
               Portfolio Vault
+            </button>
+            <span>•</span>
+            <button onClick={() => setIsPrivacyOpen(true)} className="min-h-6 hover:text-white transition-colors">
+              Privacy
             </button>
           </div>
         </div>
       </footer>
+
+      {isPrivacyOpen && <PrivacyModal onClose={() => setIsPrivacyOpen(false)} />}
 
       {/* Settings Modal */}
       <SettingsModal

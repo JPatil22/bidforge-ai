@@ -183,7 +183,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                 onChange={(e) => setUrlInput(e.target.value)}
                 aria-label="Portfolio website address"
                 placeholder="e.g. https://yourname.dev or https://github.com/yourname"
-                className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none focus:border-white/25 transition-all"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none focus:border-white/25 transition-all"
               />
             ) : (
               <textarea
@@ -192,7 +192,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                 onChange={(e) => setPastedText(e.target.value)}
                 aria-label="Resume or profile text"
                 placeholder="Paste your resume, Upwork profile or project notes..."
-                className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none focus:border-white/25 transition-all leading-relaxed"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none focus:border-white/25 transition-all leading-relaxed"
               />
             )}
           </div>
@@ -227,8 +227,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">Full Name / Practice</label>
+            <label htmlFor="portfolio-name" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Full Name / Practice</label>
             <input
+              id="portfolio-name"
               type="text"
               value={portfolio.name}
               onChange={(e) => setPortfolio(p => ({ ...p, name: e.target.value }))}
@@ -236,8 +237,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">Specialization Title</label>
+            <label htmlFor="portfolio-title" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Specialization Title</label>
             <input
+              id="portfolio-title"
               type="text"
               value={portfolio.title}
               onChange={(e) => setPortfolio(p => ({ ...p, title: e.target.value }))}
@@ -247,8 +249,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">Core Philosophy & Bio</label>
+          <label htmlFor="portfolio-bio" className="block text-[11px] font-medium text-[#86868b] mb-1.5">Core Philosophy & Bio</label>
           <textarea
+            id="portfolio-bio"
             rows={3}
             value={portfolio.bio}
             onChange={(e) => setPortfolio(p => ({ ...p, bio: e.target.value }))}
@@ -259,10 +262,10 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
         {/* Tech Badges */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[11px] font-medium text-[#86868b]">
+            <span className="text-[11px] font-medium text-[#86868b]">
               Skills & Tools ({portfolio.techStack.length})
-            </label>
-            <span className="text-[10px] text-[#6e6e73]">Press Enter to add, commas for several</span>
+            </span>
+            <span className="text-[10px] text-[#86868b]">Press Enter to add, commas for several</span>
           </div>
           <div className="flex flex-wrap gap-1.5 p-2.5 bg-black/30 border border-white/[0.08] rounded-xl min-h-[46px] items-center">
             {portfolio.techStack.map(tag => (
@@ -275,7 +278,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                   type="button"
                   aria-label={`Remove ${tag}`}
                   onClick={() => handleRemoveTag(tag)}
-                  className="text-[#86868b] hover:text-white transition-colors ml-0.5"
+                  className="text-[#86868b] hover:text-white transition-colors min-w-6 min-h-6 -my-1 -mr-1.5"
                 >
                   ×
                 </button>
@@ -288,7 +291,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
               onKeyDown={handleAddTag}
               aria-label="Add a skill"
               placeholder="+ Add skill..."
-              className="bg-transparent text-xs text-[#f5f5f7] placeholder:text-[#6e6e73] focus:outline-none min-w-[100px] px-2 py-0.5"
+              className="bg-transparent text-xs text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none min-w-[100px] px-2 py-0.5"
             />
           </div>
         </div>
@@ -317,7 +320,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
             <div key={idx} className="bg-black/40 border border-white/[0.06] rounded-xl p-4 space-y-3 relative group">
               <button
                 onClick={() => handleDeleteProject(idx)}
-                className="absolute top-3 right-3 text-[#6e6e73] hover:text-apple-rose p-1 transition-colors"
+                className="absolute top-3 right-3 text-[#86868b] hover:text-apple-rose p-1.5 transition-colors"
                 title="Remove case study"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -325,8 +328,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pr-6">
                 <div>
-                  <label className="block text-[10px] font-medium text-[#86868b] mb-1">Project Name</label>
+                  <label htmlFor={`project-${idx}-title`} className="block text-[10px] font-medium text-[#86868b] mb-1">Project Name</label>
                   <input
+                    id={`project-${idx}-title`}
                     type="text"
                     value={proj.title}
                     placeholder="What you built"
@@ -335,8 +339,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-[#86868b] mb-1">Client Sector</label>
+                  <label htmlFor={`project-${idx}-client`} className="block text-[10px] font-medium text-[#86868b] mb-1">Client Sector</label>
                   <input
+                    id={`project-${idx}-client`}
                     type="text"
                     value={proj.client}
                     placeholder="Who it was for"
@@ -347,8 +352,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
               </div>
 
               <div>
-                <label className="block text-[10px] font-medium text-[#86868b] mb-1">Architecture & Implementation</label>
+                <label htmlFor={`project-${idx}-description`} className="block text-[10px] font-medium text-[#86868b] mb-1">Architecture & Implementation</label>
                 <textarea
+                  id={`project-${idx}-description`}
                   rows={2}
                   value={proj.description}
                   placeholder="What the problem was and how you solved it"
@@ -358,8 +364,9 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
               </div>
 
               <div>
-                <label className="block text-[10px] font-medium text-apple-emerald mb-1">Reliability Metric / Outcome</label>
+                <label htmlFor={`project-${idx}-metrics`} className="block text-[10px] font-medium text-apple-emerald mb-1">Reliability Metric / Outcome</label>
                 <input
+                  id={`project-${idx}-metrics`}
                   type="text"
                   value={proj.metrics}
                   placeholder="A real result, e.g. checkout errors down 40%"
@@ -385,6 +392,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
         </p>
         <textarea
           rows={3}
+          aria-label="A real incident and how you handled it"
           value={portfolio.failureStory}
           onChange={(e) => setPortfolio(p => ({ ...p, failureStory: e.target.value }))}
           className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs text-[#f5f5f7] focus:outline-none focus:border-apple-amber/40 leading-relaxed"

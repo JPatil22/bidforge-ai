@@ -54,15 +54,15 @@ export default {
       },
       animation: {
         'fade-in': 'fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'slide-down': 'slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-up': 'slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
       },
       keyframes: {
         fadeIn: {
           '0%': { opacity: '0', transform: 'translateY(6px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
-        slideDown: {
-          '0%': { opacity: '0', transform: 'translate(-50%, -16px) scale(0.96)' },
+        slideUp: {
+          '0%': { opacity: '0', transform: 'translate(-50%, 16px) scale(0.96)' },
           '100%': { opacity: '1', transform: 'translate(-50%, 0) scale(1)' },
         }
       }

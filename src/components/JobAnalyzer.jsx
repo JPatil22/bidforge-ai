@@ -29,6 +29,7 @@ export default function JobAnalyzer({
   onAnalyze,
   onProceedToProposal,
   onAddSkill,
+  onOpenPrivacy,
   onTriggerToast
 }) {
   const fit = scoreFit(analysis?.skills);
@@ -86,13 +87,14 @@ export default function JobAnalyzer({
           <span className="text-xs font-semibold tracking-tight uppercase text-[#a1a1a6]">
             Upwork Job Post & Client Screening Questions
           </span>
-          <span className="text-[11px] font-mono text-[#6e6e73]">
+          <span className="text-[11px] font-mono text-[#86868b]">
             {jobText.length.toLocaleString()} characters
           </span>
         </div>
 
         <textarea
           rows={9}
+          aria-label="Upwork job post"
           value={jobText}
           onChange={(e) => setJobText(e.target.value)}
           placeholder="Paste the full Upwork job post here..."
@@ -101,7 +103,8 @@ export default function JobAnalyzer({
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
           <p className="text-xs text-[#86868b]">
-            Screening questions are auto-detected and separated for 1-click submission.
+            Your job post and portfolio are sent to the AI provider chosen in Settings.{' '}
+            <button onClick={onOpenPrivacy} className="min-h-6 underline hover:text-white transition-colors">Privacy</button>
           </p>
           <button
             onClick={onAnalyze}

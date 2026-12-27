@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Key, Cpu, Shield } from 'lucide-react';
+import { Key, Cpu, Shield } from 'lucide-react';
+import Modal from './Modal';
 import { writeStored } from '../services/storage';
 
 export default function SettingsModal({ isOpen, onClose, settings, setSettings, onTriggerToast }) {
@@ -22,33 +23,15 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-fade-in">
-      <div className="apple-glass-card rounded-3xl w-full max-w-md p-6 shadow-2xl relative border border-white/15">
-        <button
-          onClick={onClose}
-          aria-label="Close settings"
-          className="absolute top-4 right-4 text-[#86868b] hover:text-white transition-colors p-1"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        <div className="flex items-center space-x-3 mb-6 pb-2 border-b border-white/[0.08]">
-          <div className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/[0.1] flex items-center justify-center">
-            <Cpu className="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[#f5f5f7] tracking-tight">AI Engine & Reasoning Model</h3>
-            <p className="text-[11px] text-[#86868b]">Select your preferred intelligence backend</p>
-          </div>
-        </div>
-
+    <Modal title="AI Engine & Reasoning Model" subtitle="Select your preferred intelligence backend" icon={Cpu} onClose={onClose}>
         <div className="space-y-4 text-xs">
           {/* Provider Selection */}
           <div>
-            <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">
+            <label htmlFor="settings-provider" className="block text-[11px] font-medium text-[#86868b] mb-1.5">
               Reasoning Engine
             </label>
             <select
+              id="settings-provider"
               value={localSettings.provider}
               onChange={(e) => setLocalSettings(s => ({ ...s, provider: e.target.value }))}
               className="w-full bg-black/50 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
@@ -63,13 +46,15 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
           {/* API Key Input */}
           {localSettings.provider !== 'builtin' && (
             <div>
-              <label className="block text-[11px] font-medium text-[#86868b] mb-1.5 flex items-center justify-between">
+              <label htmlFor="settings-key" className="block text-[11px] font-medium text-[#86868b] mb-1.5 flex items-center justify-between">
                 <span>API Key</span>
-                <span className="text-[10px] text-[#6e6e73]">Stored locally in browser</span>
+                <span className="text-[10px] text-[#86868b]">Stored locally in browser</span>
               </label>
               <div className="relative">
-                <Key className="w-3.5 h-3.5 text-[#6e6e73] absolute left-3 top-2.5" />
+                <Key className="w-3.5 h-3.5 text-[#86868b] absolute left-3 top-2.5" />
                 <input
+                  id="settings-key"
+                  autoComplete="off"
                   type="password"
                   value={localSettings.apiKey || ''}
                   onChange={(e) => setLocalSettings(s => ({ ...s, apiKey: e.target.value }))}
@@ -82,10 +67,11 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
 
           {/* Tone Stance */}
           <div>
-            <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">
+            <label htmlFor="settings-tone" className="block text-[11px] font-medium text-[#86868b] mb-1.5">
               Pitch Tone & Architecture Stance
             </label>
             <select
+              id="settings-tone"
               value={localSettings.tone || 'authoritative'}
               onChange={(e) => setLocalSettings(s => ({ ...s, tone: e.target.value }))}
               className="w-full bg-black/50 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#f5f5f7] focus:outline-none focus:border-white/25 transition-all"
@@ -119,7 +105,6 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
             Save Preferences
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

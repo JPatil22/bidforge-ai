@@ -352,6 +352,7 @@ export default function ProposalStudio({
 
         <textarea
           rows={11}
+          aria-label="Cover letter"
           value={coverLetterText}
           onChange={(e) => onEdit({ coverLetter: e.target.value })}
           className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-4 text-xs font-mono text-[#f5f5f7] focus:outline-none focus:border-white/25 leading-relaxed transition-all"
@@ -367,7 +368,7 @@ export default function ProposalStudio({
               Upwork Screening Question Fields ({answers.length})
             </span>
           </div>
-          <span className="text-[11px] text-[#6e6e73]">Separated for 1-click pasting</span>
+          <span className="text-[11px] text-[#86868b]">Separated for 1-click pasting</span>
         </div>
 
         <div className="space-y-4">
@@ -394,6 +395,7 @@ export default function ProposalStudio({
 
               <textarea
                 rows={5}
+                aria-label={`Answer to question ${idx + 1}`}
                 value={item.answer}
                 onChange={(e) => handleAnswerChange(idx, e.target.value)}
                 className="w-full bg-black/40 border border-white/[0.08] rounded-xl p-3 text-xs font-mono text-[#f5f5f7] focus:outline-none focus:border-white/25 leading-relaxed transition-all"
