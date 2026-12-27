@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import axios from 'axios';
 import * as z from 'zod/v4';
+import { hasServiceAccount, vertexRequest } from './googleAuth.js';
 
 // Default model per provider. Override with ANTHROPIC_MODEL / OPENAI_MODEL / GEMINI_MODEL.
 const DEFAULT_MODELS = {
@@ -21,8 +22,22 @@ const ENV_KEYS = {
 
 export const SUPPORTED_PROVIDERS = Object.keys(DEFAULT_MODELS);
 
-// Providers that have a key in the server's environment
-export const configuredProviders = () => SUPPORTED_PROVIDERS.filter(p => process.env[ENV_KEYS[p]]);
+const usesServiceAccount = (provider) => provider === 'gemini' && hasServiceAccount();
+
+// Providers the server has its own credentials for
+export const configuredProviders = () => SUPPORTED_PROVIDERS.filter(p => process.env[ENV_KEYS[p]] || usesServiceAccount(p));
+
+// Daily ceiling on AI requests paid for by the server's credentials (visitors using their own key don't count).
+// Counts live in memory, so on Vercel it applies per function instance: a brake, not a guarantee.
+let usage = { day: '', count: 0 };
+function countServerRequest() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (usage.day !== day) usage = { day, count: 0 };
+  if (usage.count >= (Number(process.env.DAILY_AI_LIMIT) || 200)) {
+    throw new LLMError("Today's AI limit for this site has been reached. Try again tomorrow, or add your own API key in Settings.", 429);
+  }
+  usage.count++;
+}
 
 // Error carrying an HTTP status for the API response. The message is shown to the visitor;
 // detail is the provider's own wording, which can describe the account behind the key.
@@ -38,7 +53,9 @@ export class LLMError extends Error {
 function redact(text, key) {
   const keys = [key, ...Object.values(ENV_KEYS).map(name => process.env[name])].filter(Boolean);
   const withoutKeys = keys.reduce((result, k) => result.replaceAll(k, '[key]'), String(text));
-  return withoutKeys.replace(/\b(sk-|AIza|AQ\.)[\w*.-]+/g, '[key]');
+  return withoutKeys
+    .replace(/-----BEGIN[\s\S]*?(-----END[^-]*-----|$)/g, '[key]')
+    .replace(/\b(sk-|AIza|AQ\.|ya29\.)[\w*.-]+/g, '[key]');
 }
 
 // ---------- Output schemas (shared by every provider) ----------
@@ -240,9 +257,26 @@ async function callOpenAI({ apiKey, system, prompt, schema }) {
   return res.data.choices?.[0]?.message?.content || '';
 }
 
+// With a key this uses the Gemini API; without one, the server's service account through Vertex AI
+async function geminiRequest(apiKey) {
+  const model = modelFor('gemini');
+  if (apiKey) {
+    return {
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      headers: { 'x-goog-api-key': apiKey }
+    };
+  }
+  try {
+    return await vertexRequest(model);
+  } catch (error) {
+    throw new LLMError('The server could not sign in to Google. Try again later, or add your own API key in Settings.', 502, error.message);
+  }
+}
+
 async function callGemini({ apiKey, system, prompt, schema }) {
+  const { url, headers } = await geminiRequest(apiKey);
   const res = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelFor('gemini')}:generateContent`,
+    url,
     {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -252,7 +286,7 @@ async function callGemini({ apiKey, system, prompt, schema }) {
       }
     },
     {
-      headers: { 'x-goog-api-key': apiKey },
+      headers,
       maxRedirects: 0, // never carry the key to another address
       timeout: 240000
     }
@@ -295,11 +329,15 @@ async function generateStructured({ provider, apiKey, system, prompt, schema, ef
   const caller = CALLERS[provider];
   if (!caller) throw new LLMError(`Unknown provider "${provider}"`, 400);
 
-  const key = apiKey || process.env[ENV_KEYS[provider]];
+  // A visitor's own key wins, then the server's service account, then the server's key
+  const serviceAccount = !apiKey && usesServiceAccount(provider);
+  const key = apiKey || (serviceAccount ? undefined : process.env[ENV_KEYS[provider]]);
   // The Anthropic SDK can also pick up credentials from its own config, so only require a key for the others
-  if (!key && provider !== 'anthropic') {
+  if (!key && !serviceAccount && provider !== 'anthropic') {
     throw new LLMError(`No ${provider} API key. Add one in Settings or set ${ENV_KEYS[provider]} on the server.`, 400);
   }
+
+  if (!apiKey) countServerRequest();
 
   let raw;
   try {

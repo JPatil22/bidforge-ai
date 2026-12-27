@@ -29,6 +29,10 @@ build/
 .env
 .env.*
 !.env.example
+
+# Google service account files
+secrets/
+*service-account*.json
 .vercel
 
 # Editor directories and files

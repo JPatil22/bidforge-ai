@@ -1,9 +1,10 @@
 import test, { after, before, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
+import { JWT } from 'google-auth-library';
 
 process.env.VERCEL = '1'; // import the app without it listening on its own port
-process.env.RATE_LIMIT = '30';
+process.env.RATE_LIMIT = '40';
 process.env.GEMINI_API_KEY = 'test-key';
 
 const { default: app } = await import('../server.js');
@@ -138,8 +139,58 @@ test('errors never reveal the key or the account behind it', async () => {
   call.mock.restore();
 });
 
+test('a service account sends Gemini requests to Vertex AI and stays private', async () => {
+  const signIn = mock.method(JWT.prototype, 'getAccessToken', async () => ({ token: 'ya29.secret-token' }));
+  const call = geminiReplies(analysis);
+  const ask = (extra) => post('analyze-job', { jobText: 'Fix our store', provider: 'gemini', ...extra });
+  try {
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON = JSON.stringify({
+      type: 'service_account', project_id: 'my-project', client_email: 'a@b.test', private_key: 'PRIVATE-KEY'
+    });
+    assert.equal((await ask()).status, 200);
+    const [url, , options] = call.mock.calls[0].arguments;
+    assert.match(url, /^https:\/\/aiplatform\.googleapis\.com\/v1\/projects\/my-project\//);
+    assert.deepEqual(options.headers, { Authorization: 'Bearer ya29.secret-token' });
+    assert.equal(options.maxRedirects, 0);
+
+    // A visitor's own key never touches the service account
+    await ask({ apiKey: 'visitor-key' });
+    assert.match(call.mock.calls[1].arguments[0], /generativelanguage/);
+    assert.deepEqual(call.mock.calls[1].arguments[2].headers, { 'x-goog-api-key': 'visitor-key' });
+    assert.equal(signIn.mock.callCount(), 1);
+
+    signIn.mock.mockImplementation(async () => { throw new Error('bad ya29.secret-token -----BEGIN PRIVATE KEY-----abc'); });
+    const refused = await ask();
+    assert.equal(refused.status, 502);
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON = 'not json PRIVATE-KEY';
+    const malformed = await ask();
+    assert.equal(malformed.status, 502);
+    const seen = [refused.body.error, malformed.body.error, ...console.error.mock.calls.flatMap(c => c.arguments)].join(' ');
+    assert.doesNotMatch(seen, /secret-token|BEGIN PRIVATE|PRIVATE-KEY/);
+  } finally {
+    delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+    signIn.mock.restore();
+    call.mock.restore();
+  }
+});
+
+test('the daily limit covers the server credentials but not a visitor key', async () => {
+  const call = geminiReplies(analysis);
+  process.env.DAILY_AI_LIMIT = '1'; // earlier tests already used more than this
+  try {
+    const shared = await post('analyze-job', { jobText: 'Fix our store', provider: 'gemini' });
+    assert.equal(shared.status, 429);
+    assert.match(shared.body.error, /limit for this site/);
+    assert.equal(call.mock.callCount(), 0);
+    assert.equal((await post('analyze-job', { jobText: 'Fix our store', provider: 'gemini', apiKey: 'visitor-key' })).status, 200);
+  } finally {
+    delete process.env.DAILY_AI_LIMIT;
+    call.mock.restore();
+  }
+});
+
 // Last, because it uses up the limit
 test('too many requests are refused', async () => {
-  const statuses = await Promise.all(Array.from({ length: 31 }, () => post('analyze-job', {}).then(r => r.status)));
+  const statuses = await Promise.all(Array.from({ length: 41 }, () => post('analyze-job', {}).then(r => r.status)));
   assert.ok(statuses.includes(429));
 });

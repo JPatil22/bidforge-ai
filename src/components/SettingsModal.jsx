@@ -39,7 +39,7 @@ export default function SettingsModal({ isOpen, onClose, settings, setSettings, 
               <option value="builtin">BidForge Demo Engine (Free, Offline, canned output)</option>
               <option value="anthropic">Anthropic Claude Opus 5.5 (Recommended)</option>
               <option value="openai">OpenAI GPT-5</option>
-              <option value="gemini">Google Gemini 3.6 Flash (free tier)</option>
+              <option value="gemini">Google Gemini 3.6 Flash</option>
             </select>
           </div>
 
