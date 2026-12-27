@@ -33,7 +33,7 @@ let usage = { day: '', count: 0 };
 function countServerRequest() {
   const day = new Date().toISOString().slice(0, 10);
   if (usage.day !== day) usage = { day, count: 0 };
-  if (usage.count >= (Number(process.env.DAILY_AI_LIMIT) || 200)) {
+  if (usage.count >= (Number(process.env.DAILY_AI_LIMIT) || 100)) {
     throw new LLMError("Today's AI limit for this site has been reached. Try again tomorrow, or add your own API key in Settings.", 429);
   }
   usage.count++;
@@ -282,7 +282,8 @@ async function callGemini({ apiKey, system, prompt, schema }) {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         responseMimeType: 'application/json',
-        responseJsonSchema: z.toJSONSchema(schema)
+        responseJsonSchema: z.toJSONSchema(schema),
+        maxOutputTokens: 12000 // includes thinking; real answers use about a third of this
       }
     },
     {
@@ -291,7 +292,11 @@ async function callGemini({ apiKey, system, prompt, schema }) {
       timeout: 240000
     }
   );
-  return res.data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  const candidate = res.data.candidates?.[0];
+  if (candidate?.finishReason === 'MAX_TOKENS') {
+    throw new LLMError('The answer was too long to finish. Shorten the job post or portfolio and try again.', 502);
+  }
+  return candidate?.content?.parts?.map(p => p.text || '').join('') || '';
 }
 
 // The Anthropic SDK retries on its own; give the plain HTTP providers the same treatment

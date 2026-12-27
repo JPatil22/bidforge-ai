@@ -52,13 +52,13 @@ test('bad input gets a JSON 400', async () => {
     ['analyze-job', {}],
     ['analyze-job', { jobText: '   ' }],
     ['analyze-job', { jobText: { a: 1 } }],
-    ['analyze-job', { jobText: 'x'.repeat(30001) }],
+    ['analyze-job', { jobText: 'x'.repeat(15001) }],
     ['analyze-job', { jobText: 'Build a site', provider: 'typo' }],
-    ['analyze-job', { jobText: 'Build a site', portfolio: { bio: 'x'.repeat(90000) } }],
+    ['analyze-job', { jobText: 'Build a site', portfolio: { bio: 'x'.repeat(40001) } }],
     ['generate-proposal', { provider: 'gemini' }],
     ['scrape-portfolio', { url: 123 }],
     ['scrape-portfolio', { url: 'http://127.0.0.1/' }],
-    ['scrape-portfolio', { text: 'x'.repeat(40001) }]
+    ['scrape-portfolio', { text: 'x'.repeat(20001) }]
   ];
   for (const [path, body] of cases) {
     const res = await post(path, body);
@@ -109,6 +109,18 @@ test('unusable AI output is reported as an error', async () => {
     assert.match(res.body.error, /gemini returned/);
     call.mock.restore();
   }
+});
+
+test('AI answers are capped in length, and a cut-off answer is reported', async () => {
+  const call = mock.method(axios, 'post', async () => ({
+    data: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"clientType":' }] } }] }
+  }));
+  const res = await post('analyze-job', { jobText: 'Fix our store', provider: 'gemini' });
+  assert.equal(res.status, 502);
+  assert.match(res.body.error, /too long to finish/);
+  assert.ok(call.mock.calls[0].arguments[1].generationConfig.maxOutputTokens <= 12000);
+  assert.equal(call.mock.callCount(), 1);
+  call.mock.restore();
 });
 
 test('pasted text imports only what the AI found', async () => {
@@ -193,4 +205,23 @@ test('the daily limit covers the server credentials but not a visitor key', asyn
 test('too many requests are refused', async () => {
   const statuses = await Promise.all(Array.from({ length: 41 }, () => post('analyze-job', {}).then(r => r.status)));
   assert.ok(statuses.includes(429));
+});
+
+test('a Vercel firewall block shows a readable message', async () => {
+  const { default: axios } = await import('axios');
+  const { analyzeJob } = await import('../src/services/api.js');
+  const original = axios.defaults.adapter;
+  const reply = (status, error) => {
+    axios.defaults.adapter = async (config) => {
+      throw new axios.AxiosError('failed', 'ERR_BAD_REQUEST', config, null, { status, data: { error }, headers: {}, config });
+    };
+  };
+  try {
+    reply(429, { code: '429', message: 'Too Many Requests', id: 'bom1::x' });
+    await assert.rejects(analyzeJob('job', {}), /^Error: Too many requests\. Wait about 10 minutes/);
+    reply(429, 'Daily limit reached');
+    await assert.rejects(analyzeJob('job', {}), /^Error: Daily limit reached$/);
+  } finally {
+    axios.defaults.adapter = original;
+  }
 });

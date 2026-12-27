@@ -52,21 +52,31 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Never show or use an analysis of a different job
-  const currentAnalysis = analysis?.jobText === jobText ? analysis.data : null;
+  // Never show or use an analysis of a different job,
+  // or canned demo output once a real AI provider is in use
+  const isStaleDemo = (saved, provider = settings.provider) => Boolean(saved?.demo) && provider !== 'builtin';
+  const currentAnalysis = analysis?.jobText === jobText && !isStaleDemo(analysis) ? analysis.data : null;
+  const currentProposal = isStaleDemo(proposal) ? null : proposal;
   // The skills match goes out of date when the portfolio changes
   const portfolioKey = JSON.stringify(portfolio);
   const isAnalysisOutdated = Boolean(currentAnalysis) && analysis.portfolioKey !== portfolioKey;
 
   // First visit: use an AI provider the server already has a key for, instead of the demo engine
+  const providerCheck = useRef(null);
   useEffect(() => {
     if (localStorage.getItem('bidforge_settings')) return;
-    getConfiguredProviders().then(configured => {
-      if (configured.length > 0) {
-        setSettings(s => (s.provider === 'builtin' ? { ...s, provider: configured[0] } : s));
-      }
+    providerCheck.current = getConfiguredProviders().then(([provider]) => {
+      if (provider) setSettings(s => (s.provider === 'builtin' ? { ...s, provider } : s));
+      return provider;
     });
   }, []);
+
+  // Requests wait for that check, so a quick click can't get canned demo results
+  const getSettings = async () => {
+    const detected = await providerCheck.current;
+    const unset = settings.provider === 'builtin' && !localStorage.getItem('bidforge_settings');
+    return detected && unset ? { ...settings, provider: detected } : settings;
+  };
 
   // Save changes
   useEffect(() => writeStored('bidforge_portfolio', portfolio), [portfolio]);
@@ -77,8 +87,9 @@ export default function App() {
     if (!jobText.trim()) return;
     setIsAnalyzing(true);
     try {
-      const data = await analyzeJob(jobText, portfolio, settings);
-      setAnalysis({ jobText, portfolioKey, data });
+      const active = await getSettings();
+      const data = await analyzeJob(jobText, portfolio, active);
+      setAnalysis({ jobText, portfolioKey, data, demo: active.provider === 'builtin' });
       const count = data.traps?.length || 0;
       triggerToast(`Job analyzed: ${count} key ${count === 1 ? 'requirement' : 'requirements'} to address`, 'info');
     } catch (err) {
@@ -94,16 +105,18 @@ export default function App() {
       triggerToast('Paste a job post first', 'error');
       return;
     }
-    if (proposal?.edited && !window.confirm('This replaces the current proposal, including your edits. Continue?')) return;
+    if (currentProposal?.edited && !window.confirm('This replaces the current proposal, including your edits. Continue?')) return;
     setIsGenerating(true);
     try {
+      const active = await getSettings();
+      const demo = active.provider === 'builtin';
       let jobAnalysis = currentAnalysis;
-      if (!jobAnalysis || isAnalysisOutdated) {
-        jobAnalysis = await analyzeJob(jobText, portfolio, settings);
-        setAnalysis({ jobText, portfolioKey, data: jobAnalysis });
+      if (!jobAnalysis || isAnalysisOutdated || isStaleDemo(analysis, active.provider)) {
+        jobAnalysis = await analyzeJob(jobText, portfolio, active);
+        setAnalysis({ jobText, portfolioKey, data: jobAnalysis, demo });
       }
-      const data = await generateFullProposal(jobText, portfolio, jobAnalysis, settings);
-      setProposal({ jobText, data, edited: false });
+      const data = await generateFullProposal(jobText, portfolio, jobAnalysis, active);
+      setProposal({ jobText, data, edited: false, demo });
       setActiveTab('proposal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       triggerToast('Proposal and question answers generated!', 'success');
@@ -220,9 +233,9 @@ export default function App() {
 
             {activeTab === 'proposal' && (
               <ProposalStudio
-                proposal={proposal?.data}
-                proposalJob={proposal?.jobText}
-                isCurrentJob={proposal?.jobText === jobText}
+                proposal={currentProposal?.data}
+                proposalJob={currentProposal?.jobText}
+                isCurrentJob={currentProposal?.jobText === jobText}
                 isGenerating={isGenerating}
                 onEdit={handleEditProposal}
                 onRegenerate={handleGenerateProposal}
@@ -234,7 +247,7 @@ export default function App() {
               <PortfolioVault
                 portfolio={portfolio}
                 setPortfolio={setPortfolio}
-                settings={settings}
+                getSettings={getSettings}
                 onTriggerToast={triggerToast}
               />
             )}

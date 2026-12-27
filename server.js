@@ -17,9 +17,9 @@ dotenv.config();
 
 const usesLLM = (provider) => SUPPORTED_PROVIDERS.includes(provider);
 
-const MAX_JOB_CHARS = 30000;
-const MAX_PASTED_CHARS = 40000;
-const MAX_CONTEXT_CHARS = 80000;
+const MAX_JOB_CHARS = 15000;
+const MAX_PASTED_CHARS = 20000;
+const MAX_CONTEXT_CHARS = 40000;
 
 function sendError(res, error, fallbackMessage) {
   if (error instanceof LLMError || error instanceof FetchError) {
@@ -49,7 +49,7 @@ app.use(express.json({ limit: '1mb' }));
 // Each POST can cost an AI call. Counts live in memory, so on Vercel the limit is per function instance.
 app.use('/api', rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: Number(process.env.RATE_LIMIT) || 40,
+  limit: Number(process.env.RATE_LIMIT) || 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: (req) => req.method !== 'POST',

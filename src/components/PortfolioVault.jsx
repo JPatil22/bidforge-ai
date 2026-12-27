@@ -14,7 +14,7 @@ import { importPortfolio } from '../services/api';
 import { DEFAULT_PORTFOLIO } from '../services/mockData';
 import { EMPTY_PORTFOLIO, addSkills, hasSampleProof, isSamplePortfolio, mergeImport } from '../services/portfolio';
 
-export default function PortfolioVault({ portfolio, setPortfolio, settings = {}, onTriggerToast }) {
+export default function PortfolioVault({ portfolio, setPortfolio, getSettings, onTriggerToast }) {
   // The sample's address is made up, so don't offer it for import
   const [urlInput, setUrlInput] = useState(
     portfolio.portfolioUrl === DEFAULT_PORTFOLIO.portfolioUrl ? '' : portfolio.portfolioUrl || ''
@@ -29,7 +29,7 @@ export default function PortfolioVault({ portfolio, setPortfolio, settings = {},
     if (!importValue) return;
     setIsScraping(true);
     try {
-      const data = await importPortfolio(importMode === 'url' ? { url: importValue } : { text: importValue }, settings);
+      const data = await importPortfolio(importMode === 'url' ? { url: importValue } : { text: importValue }, await getSettings());
       const result = mergeImport(portfolio, data);
       // Merge into the latest portfolio, which may have been edited while the import ran
       setPortfolio(current => mergeImport(current, data).portfolio);
